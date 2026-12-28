@@ -14,7 +14,7 @@ func TestParseSyntheticFormat(t *testing.T) {
  if len(got.Systems)!=1||len(got.Systems[0].Planets)!=2{t.Fatalf("wrong counts: %+v",got)}
  if got.Systems[0].Planets[1].InsolationEarth.Value!=nil{t.Fatal("missing measurement was invented")}
  h:=sha256.Sum256([]byte(example));if got.Source.RawSHA256!=hex.EncodeToString(h[:]){t.Fatal("hash mismatch")}
- if got.EvidenceGrade!="NASA_ARCHIVE_COMPOSITE_PARAMETERS"{t.Fatal("wrong grade")}
+ if got.EvidenceGrade!="UNVERIFIED_TAP_COMPATIBLE_CSV"{t.Fatal("wrong grade")}
  if strings.Contains(got.Limitations[0],"verified life"){t.Fatal("unsupported interpretation")}
 }
 func TestRejectInvalidAndDuplicate(t *testing.T) {

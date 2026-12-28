@@ -1,0 +1,33 @@
+name: bounded-habitat-qualification
+on:
+  push:
+    branches: ['rdte/**']
+    paths: ['cmd/habitat/**', 'fixtures/habitat_eras.json', '.github/workflows/habitat-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Tests and static safety
+        run: |
+          go test ./...
+          go test -race ./...
+          go vet ./...
+      - name: Hypothetical distinct habitat trajectories
+        run: |
+          go run ./cmd/habitat -input fixtures/habitat_eras.json -out .local/habitat
+          test -s .local/habitat/findings.json
+      - name: Upload evidence
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: habitat-hypothesis-evidence
+          path: .local/habitat
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,3 @@
+pl_name,hostname,sy_snum,cb_flag,st_age,st_ageerr1,st_ageerr2,st_lum,st_lumerr1,st_lumerr2,pl_orbsmax,pl_orbsmaxerr1,pl_orbsmaxerr2,pl_rade,pl_radeerr1,pl_radeerr2,pl_insol,pl_insolerr1,pl_insolerr2
+SYNTH b,SYNTH,1,0,5,1,-1,-1,.1,-.2,.1,.02,-.01,1,.1,-.1,1,.2,-.2
+SYNTH c,SYNTH,1,0,,,,,,,,,,2,.3,-.2,,,

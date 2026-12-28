@@ -1,7 +1,7 @@
 name: bounded-synthetic-bakeoff
 on:
   push:
-    branches: [main]
+    branches: [main, 'rdte/**']
     paths: ['go.mod', 'cmd/**', 'internal/**', 'fixtures/**', '.github/workflows/qualification.yml']
   workflow_dispatch:
 permissions:

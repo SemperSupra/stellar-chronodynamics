@@ -119,8 +119,8 @@ func Parse(raw []byte,at time.Time)(Snapshot,error){
  for i,k:=range records[0]{k=strings.TrimSpace(k);if _,exists:=headers[k];exists{return Snapshot{},fmt.Errorf("duplicate CSV column %q",k)};headers[k]=i}
  for _,k:=range columns{if _,ok:=headers[k];!ok{return Snapshot{},fmt.Errorf("missing required CSV column %q",k)}}
  h:=sha256.Sum256(raw)
- result:=Snapshot{SchemaVersion:"0.1",EvidenceGrade:"NASA_ARCHIVE_COMPOSITE_PARAMETERS",Source:Source{
-  Catalog:"NASA Exoplanet Archive",Table:"pscomppars",Query:Query,URL:Endpoint(),RetrievedUTC:at.UTC().Format(time.RFC3339),RawSHA256:hex.EncodeToString(h[:]),RawBytes:len(raw),Provenance:"Composite values may originate from different publications; no single-source model consistency asserted.",
+ result:=Snapshot{SchemaVersion:"0.1",EvidenceGrade:"UNVERIFIED_TAP_COMPATIBLE_CSV",Source:Source{
+  Catalog:"Unverified CSV input",Table:"pscomppars-compatible",Query:"",URL:"",RetrievedUTC:at.UTC().Format(time.RFC3339),RawSHA256:hex.EncodeToString(h[:]),RawBytes:len(raw),Provenance:"Unverified bytes from caller; parsing alone cannot authenticate a NASA catalog response.",
  },Systems:[]System{},Limitations:[]string{
   "Catalog-reported parameters are not evidence of extraterrestrial life or actual habitability.",
   "Composite stellar and planetary parameters can mix different literature sources.",

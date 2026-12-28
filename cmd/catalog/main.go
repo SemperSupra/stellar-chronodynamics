@@ -21,7 +21,7 @@ func main(){
  if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
  snap,err:=catalog.Parse(raw,time.Now().UTC())
  if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
- if !*live{snap.EvidenceGrade="SYNTHETIC_OFFLINE_FORMAT_TEST";snap.Source.Provenance="Offline input: unverified, not an authenticated NASA data retrieval."}
+ if *live{snap.EvidenceGrade="NASA_ARCHIVE_COMPOSITE_PARAMETERS";snap.Source.Catalog="NASA Exoplanet Archive";snap.Source.Table="pscomppars";snap.Source.Query=catalog.Query;snap.Source.URL=catalog.Endpoint();snap.Source.Provenance="Authenticated live HTTPS archive response; composite values may use heterogeneous published sources."}else{snap.EvidenceGrade="UNVERIFIED_OFFLINE_CSV";snap.Source.Provenance="Offline input unverified; no authenticated NASA retrieval."}
  if err=os.MkdirAll(*out,0755);err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
  if err=os.WriteFile(filepath.Join(*out,"raw.csv"),raw,0644);err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
  b,err:=json.MarshalIndent(snap,"","  ");if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}

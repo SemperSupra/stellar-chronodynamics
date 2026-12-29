@@ -1,0 +1,15 @@
+{
+  "review_mode": "SYNTHETIC_OPERATOR_FIXTURE",
+  "candidates": [
+    {"id":"repair-10","day":10,"kind":"repair","text":"Repairs were requested after simulated damage.","witnesses":[{"source":"synthetic-fixture:disrupted","day":10,"index":0}],"evidence_class":"SYNTHETIC"},
+    {"id":"departure-11","day":11,"kind":"migration","text":"Two residents departed for the refuge.","witnesses":[{"source":"synthetic-fixture:disrupted","day":11,"index":0}],"evidence_class":"SYNTHETIC"},
+    {"id":"arrival-13","day":13,"kind":"migration","text":"Two residents arrived at the refuge.","witnesses":[{"source":"synthetic-fixture:disrupted","day":13,"index":0}],"evidence_class":"SYNTHETIC"},
+    {"id":"split-14","day":14,"kind":"fragmentation","text":"One resident joined a separate faction.","witnesses":[{"source":"synthetic-fixture:disrupted","day":14,"index":0}],"evidence_class":"SYNTHETIC"}
+  ],
+  "preferences": {"origin":"scripted test preferences; not observed human intent","priority_kinds":["migration"],"avoid_kinds":["fragmentation"]},
+  "decisions": [
+    {"sequence":1,"candidate_id":"departure-11","action":"EDIT","expected_revision":0,"expected_text":"Two residents departed for the refuge.","edited_text":"The fictional journey began with two residents leaving for the refuge.","actor":"synthetic-operator","reason":"Scripted tone revision"},
+    {"sequence":2,"candidate_id":"departure-11","action":"ACCEPT","expected_revision":1,"expected_text":"The fictional journey began with two residents leaving for the refuge.","actor":"synthetic-operator","reason":"Scripted selection"},
+    {"sequence":3,"candidate_id":"split-14","action":"REJECT","expected_revision":0,"expected_text":"One resident joined a separate faction.","actor":"synthetic-operator","reason":"Scripted selection omits fragmentation theme"}
+  ]
+}

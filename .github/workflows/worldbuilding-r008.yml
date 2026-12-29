@@ -1,0 +1,52 @@
+name: bounded-worldbuilding-r008
+on:
+  push:
+    branches: [rdte/worldbuilding-r008-20261229]
+    paths: ['e6economy/**','f3review/**','reach/**','cmd/reach/**','cmd/economy/**','cmd/review/**','tools/*positions.py','tools/multi_dossier.py','tools/review_queue.py','tools/verify_r008.py','.github/workflows/worldbuilding-r008.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Native and observed-system workflow
+        run: |
+          set -o pipefail
+          mkdir -p .local/r008
+          go version | tee .local/r008/runtime.txt
+          go test -v ./... | tee .local/r008/tests.txt
+          go test -race ./... | tee .local/r008/race.txt
+          go vet ./...
+          go run ./cmd/dossier-history fixtures/integrated-timely.json > .local/r008/histories.json
+          go run ./cmd/catalog -live -out .local/r008/catalog
+          go run ./cmd/habitat -input fixtures/dossier-habitats.json -out .local/r008/habitat
+          python3 tools/fetch_positions.py .local/r008
+          go run ./cmd/reach -input .local/r008/positions-input.json > .local/r008/reach.json
+          go run ./cmd/reach -input .local/r008/positions-input.json > /tmp/reach-repeat.json
+          cmp .local/r008/reach.json /tmp/reach-repeat.json
+          python3 tools/multi_dossier.py .local/r008 | tee .local/r008/dossier-oracle.txt
+          for n in delayed blocked; do
+            go run ./cmd/economy -input e6economy/testdata/$n.json > .local/r008/economy-$n.json
+            go run ./cmd/economy -input e6economy/testdata/$n.json > /tmp/economy-repeat.json
+            cmp .local/r008/economy-$n.json /tmp/economy-repeat.json
+          done
+          go run ./cmd/review -input f3review/fixtures/operator-synthetic.json > .local/r008/review-synthetic.json
+          python3 tools/review_queue.py .local/r008
+          go run ./cmd/review -input .local/r008/review-input.json > .local/r008/review-queue.json
+          go run ./cmd/review -input .local/r008/review-input.json > /tmp/review-repeat.json
+          cmp .local/r008/review-queue.json /tmp/review-repeat.json
+          python3 tools/verify_r008.py .local/r008 | tee .local/r008/oracle.txt
+          sha256sum .local/r008/*.json > .local/r008/sha256.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: worldbuilding-r008-evidence
+          path: .local/r008
+          if-no-files-found: error
+          retention-days: 7

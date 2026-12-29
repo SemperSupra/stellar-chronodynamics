@@ -1,0 +1,126 @@
+{
+  "days": 3,
+  "locations": [
+    {
+      "id": "colony",
+      "initial": {
+        "food": 18,
+        "water": 12,
+        "energy": 12,
+        "material": 6,
+        "oxygen": 6
+      },
+      "per_person": {
+        "food": 2,
+        "water": 1,
+        "energy": 1,
+        "oxygen": 1
+      },
+      "maintenance": {
+        "material": 1
+      },
+      "population": [
+        2,
+        2,
+        2
+      ],
+      "workers": [
+        1,
+        1,
+        1
+      ],
+      "recipe": {
+        "id": "fictional-agriculture",
+        "requires": [
+          "agriculture"
+        ],
+        "input": {
+          "water": 1,
+          "energy": 1
+        },
+        "output": {
+          "food": 4
+        },
+        "max_runs": 1
+      }
+    },
+    {
+      "id": "refuge",
+      "initial": {
+        "food": 1
+      },
+      "per_person": {
+        "food": 1
+      },
+      "maintenance": {},
+      "population": [
+        1,
+        1,
+        1
+      ],
+      "workers": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "transit",
+      "initial": {
+        "food": 2
+      },
+      "per_person": {
+        "food": 1
+      },
+      "maintenance": {},
+      "population": [
+        1,
+        1,
+        1
+      ],
+      "workers": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "fragment",
+      "initial": {
+        "food": 1
+      },
+      "per_person": {
+        "food": 1
+      },
+      "maintenance": {},
+      "population": [
+        0,
+        0,
+        1
+      ],
+      "workers": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "tech": [
+    {
+      "id": "agriculture",
+      "unlock_day": 1
+    }
+  ],
+  "shipments": [
+    {
+      "id": "cargo1",
+      "to": "refuge",
+      "depart": 1,
+      "arrive": 3,
+      "quantity": {
+        "food": 4
+      },
+      "from": "colony"
+    }
+  ]
+}

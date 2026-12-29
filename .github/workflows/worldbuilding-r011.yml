@@ -1,0 +1,40 @@
+name: bounded-worldbuilding-r011
+on:
+  push:
+    branches: ['rdte/wbp-r011-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.22.12'
+          cache: false
+      - name: Native E7 and F4 qualification
+        run: |
+          set -o pipefail
+          mkdir -p .local/r011
+          go version | tee .local/r011/runtime.txt
+          go test -v ./... | tee .local/r011/tests.txt
+          go test -race ./... | tee .local/r011/race.txt
+          go vet ./...
+          go run ./cmd/dossier-history fixtures/integrated-timely.json > .local/r011/histories.json
+          echo '85097aed97618bf5d2277720d614682649448a2e7ed42ddd05b1ba93acb87589  .local/r011/histories.json' | sha256sum -c
+          python3 tools/review_queue.py .local/r011
+          go run ./cmd/validate-review -history .local/r011/histories.json -input .local/r011/review-input.json > .local/r011/neutral.json
+          go run ./cmd/validate-review -history .local/r011/histories.json -input .local/r011/review-input.json > /tmp/neutral-repeat.json
+          cmp .local/r011/neutral.json /tmp/neutral-repeat.json
+          python3 tools/build_review_desk.py .local/r011/review-input.json .local/r011/WorldBuilding-R011-Review.html
+          python3 -c 'import json; d=json.load(open(".local/r011/neutral.json")); assert len(d["review"]["pending"])==8 and not d["canonical_accepted"] and not d["unverified_accepted"]; print("PASS 8 pending; no actual choices")' | tee .local/r011/neutral-oracle.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: worldbuilding-r011-native-evidence
+          path: .local/r011
+          retention-days: 7
+          if-no-files-found: error

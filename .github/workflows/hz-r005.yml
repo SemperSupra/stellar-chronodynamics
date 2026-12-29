@@ -1,0 +1,37 @@
+name: bounded-hz-reference-r005
+on:
+  push:
+    branches: [rdte/hz-reference-r005-20261229]
+    paths: ['hz/**','cmd/hz/**','fixtures/hz-reference.json','tools/verify_hz.py','.github/workflows/hz-r005.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Published reference arithmetic qualification
+        run: |
+          set -o pipefail
+          mkdir -p .local/hz
+          go version | tee .local/hz/runtime.txt
+          go test -v ./... | tee .local/hz/tests.txt
+          go test -race ./... | tee .local/hz/race.txt
+          go vet ./...
+          go run ./cmd/hz -input fixtures/hz-reference.json > .local/hz/result.json
+          go run ./cmd/hz -input fixtures/hz-reference.json > /tmp/hz-repeat.json
+          cmp .local/hz/result.json /tmp/hz-repeat.json
+          python3 tools/verify_hz.py .local/hz/result.json | tee .local/hz/oracle.txt
+          sha256sum .local/hz/result.json > .local/hz/sha256.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: synthetic-hz-reference-r005
+          path: .local/hz
+          if-no-files-found: error
+          retention-days: 7

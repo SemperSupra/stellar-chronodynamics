@@ -1,0 +1,44 @@
+name: bounded-colonization-r002
+on:
+  push:
+    branches: [rdte/colonization-r002-20261229]
+    paths: ['colonization/**', 'cmd/colonization/**', 'fixtures/colony-*.json', 'tools/verify_colonization.py', '.github/workflows/colonization-r002.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Unit tests and independent controls
+        run: |
+          set -o pipefail
+          mkdir -p .local/colonization
+          go version | tee .local/colonization/runtime.txt
+          go test -v ./... | tee .local/colonization/tests.txt
+          go test -race ./... | tee .local/colonization/race.txt
+          go vet ./...
+      - name: CLI fixtures and independent cross-check
+        run: |
+          set -o pipefail
+          for fixture in fixtures/colony-*.json; do
+            name=$(basename "$fixture" .json)
+            go run ./cmd/colonization -input "$fixture" > ".local/colonization/$name.json"
+            go run ./cmd/colonization -input "$fixture" > /tmp/colonization-repeat.json
+            cmp ".local/colonization/$name.json" /tmp/colonization-repeat.json
+          done
+          python3 tools/verify_colonization.py .local/colonization | tee .local/colonization/oracle.txt
+          sha256sum .local/colonization/*.json > .local/colonization/sha256.txt
+      - name: Evidence
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: synthetic-colonization-r002
+          path: .local/colonization
+          if-no-files-found: error
+          retention-days: 7

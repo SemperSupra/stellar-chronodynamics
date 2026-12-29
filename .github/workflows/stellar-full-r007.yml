@@ -1,0 +1,43 @@
+name: bounded-stellar-full-track-r007
+on:
+  push:
+    branches: [rdte/stellar-full-r007-20261229]
+    paths: ['b3track/**','cmd/b3track/**','tools/fetch_mist_b3.py','tools/verify_mist_b3.py','.github/workflows/stellar-full-r007.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Qualify bounded phase-aware parser
+        run: |
+          set -o pipefail
+          mkdir -p .local/b3
+          go version | tee .local/b3/runtime.txt
+          go test -v ./... | tee .local/b3/tests.txt
+          go test -race ./... | tee .local/b3/race.txt
+          go vet ./...
+      - name: Read-only published-model mirror experiment
+        run: |
+          set -o pipefail
+          python3 tools/fetch_mist_b3.py /tmp/mist.track.eep | tee .local/b3/source.txt
+          go run ./cmd/b3track -input /tmp/mist.track.eep -orbit 1 > .local/b3/result.json
+          go run ./cmd/b3track -input /tmp/mist.track.eep -orbit 1 > /tmp/b3-repeat.json
+          cmp .local/b3/result.json /tmp/b3-repeat.json
+          python3 tools/verify_mist_b3.py /tmp/mist.track.eep .local/b3/result.json | tee .local/b3/oracle.txt
+          cat .local/b3/result.json
+          sha256sum .local/b3/result.json > .local/b3/sha256.txt
+          rm /tmp/mist.track.eep
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: stellar-full-track-r007-evidence
+          path: .local/b3
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,56 @@
+name: bounded-stellartrack-r006
+on:
+  push:
+    branches: [rdte/stellartrack-r006-20261229]
+    paths: ['stellartrack/**','cmd/stellartrack/**','fixtures/stellartrack-*.json','tools/verify_stellartrack.py','.github/workflows/stellartrack-r006.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Qualify temporal reference adapter
+        run: |
+          set -o pipefail
+          mkdir -p .local/stellartrack
+          go version | tee .local/stellartrack/runtime.txt
+          go test -v ./... | tee .local/stellartrack/tests.txt
+          go test -race ./... | tee .local/stellartrack/race.txt
+          go vet ./...
+          for f in fixtures/stellartrack-*.json; do
+            n=$(basename "$f")
+            go run ./cmd/stellartrack -input "$f" > ".local/stellartrack/$n"
+            go run ./cmd/stellartrack -input "$f" > /tmp/track-repeat.json
+            cmp ".local/stellartrack/$n" /tmp/track-repeat.json
+          done
+          python3 tools/verify_stellartrack.py .local/stellartrack/stellartrack-synthetic.json .local/stellartrack/stellartrack-bhac15-excerpt.json | tee .local/stellartrack/oracle.txt
+          sha256sum .local/stellartrack/stellartrack-*.json > .local/stellartrack/sha256.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: stellartrack-r006-evidence
+          path: .local/stellartrack
+          if-no-files-found: error
+          retention-days: 7
+  source-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Verify published dataset bytes and excerpt
+        run: |
+          set -o pipefail
+          mkdir -p .local/source
+          python3 tools/verify_bhac15_source.py | tee .local/source/source-receipt.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: stellartrack-r006-source-receipt
+          path: .local/source/source-receipt.txt
+          if-no-files-found: error
+          retention-days: 7

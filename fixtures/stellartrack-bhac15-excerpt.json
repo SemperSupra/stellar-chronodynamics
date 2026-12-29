@@ -1,0 +1,13 @@
+{
+  "id":"BHAC15-M1p000-first-four-rows",
+  "source":"Soucasse and Nicholls 2025, stellar_evolution_tracks/Baraffe v1, DOI 10.5281/zenodo.15729114, CC BY 4.0, BHAC15-M1p000.txt, first four data rows, selected columns and phase UNKNOWN",
+  "rows":[
+    {"log_age_years":5.693063,"temperature_k":4397,"log_luminosity_solar":0.508,"phase":"UNKNOWN"},
+    {"log_age_years":5.699731,"temperature_k":4397,"log_luminosity_solar":0.503,"phase":"UNKNOWN"},
+    {"log_age_years":5.713101,"temperature_k":4396,"log_luminosity_solar":0.493,"phase":"UNKNOWN"},
+    {"log_age_years":5.719800,"temperature_k":4396,"log_luminosity_solar":0.488,"phase":"UNKNOWN"}
+  ],
+  "query_log_age_years":[5.69,5.693063,5.696397,5.699731,5.706416,5.713101,5.719800,5.72],
+  "max_gap_log_years":0.02,
+  "orbit_au":1
+}

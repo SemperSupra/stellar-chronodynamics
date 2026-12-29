@@ -1,0 +1,12 @@
+{
+  "id":"synthetic-solar-screen",
+  "source":"SYNTHETIC illustrative values; not an evolution model",
+  "rows":[
+    {"log_age_years":8,"temperature_k":5780,"log_luminosity_solar":-0.6020599913279624,"phase":"AFFIRMED_SINGLE_MAIN_SEQUENCE"},
+    {"log_age_years":9,"temperature_k":5780,"log_luminosity_solar":0,"phase":"AFFIRMED_SINGLE_MAIN_SEQUENCE"},
+    {"log_age_years":10,"temperature_k":5780,"log_luminosity_solar":0.6020599913279624,"phase":"AFFIRMED_SINGLE_MAIN_SEQUENCE"}
+  ],
+  "query_log_age_years":[7.5,8,8.5,9,9.5,10,10.5],
+  "max_gap_log_years":1.1,
+  "orbit_au":1
+}

@@ -1,0 +1,53 @@
+--- a/r18/cmd/expansion/main.go
++++ b/r18/cmd/expansion/main.go
+@@ -5,7 +5,7 @@
+ import("encoding/json";"fmt";"math";"os";"sort")
+ type Site struct{ID string `json:"id"`; RA float64 `json:"ra_deg"`;Dec float64 `json:"dec_deg"`;Distance float64 `json:"distance_ly"`}
+ type Geometry struct{Schema string `json:"schema"`;Origin string `json:"origin"`;Objects []Site `json:"objects"`}
+-type Input struct{Geometry Geometry `json:"geometry"`; Branching bool `json:"branching"`;MaxLeg float64 `json:"max_leg_ly"`;Speed float64 `json:"speed_c"`;Lag float64 `json:"maturation_years"`;Interval float64 `json:"launch_interval_years"`;Start float64 `json:"start_year"`;End float64 `json:"end_year"`}
++type Input struct{Until map[string]float64 `json:"until"`; Geometry Geometry `json:"geometry"`; Branching bool `json:"branching"`;MaxLeg float64 `json:"max_leg_ly"`;Speed float64 `json:"speed_c"`;Lag float64 `json:"maturation_years"`;Interval float64 `json:"launch_interval_years"`;Start float64 `json:"start_year"`;End float64 `json:"end_year"`}
+ type Colony struct{ID string `json:"id"`;Parent string `json:"parent"`;Arrived float64 `json:"arrived"`;Mature float64 `json:"mature"`;Next float64 `json:"-"`}
+ type Event struct{From string `json:"from"`;To string `json:"to"`;Depart float64 `json:"depart"`;Arrive float64 `json:"arrive"`;Mature float64 `json:"mature"`}
+ type Result struct{Schema string `json:"schema"`;Branching bool `json:"branching"`;Settled int `json:"settled"`;Matured int `json:"matured"`;Colonies []Colony `json:"colonies"`;Events []Event `json:"events"`}
+@@ -39,6 +39,10 @@
+     if d>in.MaxLeg+1e-9||d<1e-9{continue}
+     depart:=math.Max(c.Mature,c.Next);arrival:=round(depart+round(d/in.Speed))
+     if arrival>in.End{continue}
++    if in.Until!=nil {
++     if c.ID!=in.Geometry.Origin && depart>=in.Until[c.ID]{continue}
++     if round(arrival+in.Lag)>=in.Until[id]{continue}
++    }
+     x:=candidate{c.ID,id,depart,arrival}
+     if best==nil||x.depart<best.depart-1e-9||
+        math.Abs(x.depart-best.depart)<1e-9&&(x.arrive<best.arrive-1e-9||
+--- a/r18/oracle.py
++++ b/r18/oracle.py
+@@ -34,6 +34,9 @@
+     distance=sep(src,dst)
+     if distance<1e-9 or distance>f["max_leg_ly"]+1e-9:continue
+     arr=rnd(dep+rnd(distance/f["speed_c"]))
++    if "until" in inp:
++     if src!=origin and dep>=inp["until"][src]:continue
++     if rnd(arr+f["maturation_years"])>=inp["until"][dst]:continue
+     if arr<=f["end_year"]:options.append((dep,arr,src,dst))
+   if not options:break
+   dep,arr,src,dst=min(options)
+--- a/r22/overlay.py
++++ b/r22/overlay.py
+@@ -41,7 +41,7 @@
+             elif policy=="contained_outpost" and outcome["contained_outpost_envelope"]:
+                 ids.append(site["id"])
+     return sorted(ids)
+-def run(geo_path,property_path,go_binary,out):
++def run(geo_path,property_path,go_binary,out,until=None):
+     geom=json.loads(Path(geo_path).read_text());m=json.loads(Path(property_path).read_text())
+     if geom["schema"]!="synthetic.stellar-route.v1" or m["schema"]!="public-astro-planet-parameters.r21.v1":
+         raise ValueError("source schema mismatch")
+@@ -61,6 +61,7 @@
+             scenario={"geometry":dict(geom,objects=[s for s in geom["objects"] if s["id"]==geom["origin"] or s["id"] in good]),
+                 "branching":branch,"max_leg_ly":leg,"speed_c":speed,"maturation_years":lag,
+                 "launch_interval_years":5,"start_year":2460,"end_year":2580}
++            if until is not None:scenario["until"]=until
+             if len(scenario["geometry"]["objects"])<2:
+                 got={"settled":0,"matured":0,"colonies":[],"events":[]}
+             else:

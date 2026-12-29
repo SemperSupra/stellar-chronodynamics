@@ -45,7 +45,7 @@ func lum(a []Point,t float64)float64{
  for i:=1;i<len(a);i++{if t<=a[i].T{x,y:=a[i-1],a[i];return x.L+(y.L-x.L)*(t-x.T)/(y.T-x.T)}}
  return a[len(a)-1].L
 }
-func round(n float64)float64{return math.Round(n*1e6)/1e6}
+func round(n float64)float64{return math.Round(n*1e12)/1e12}
 func run(v Input,raw []byte)(Report,error){
  if err:=validate(v);err!=nil{return Report{},err}
  h:=sha256.Sum256(raw)

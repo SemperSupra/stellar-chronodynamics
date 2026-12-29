@@ -5,6 +5,20 @@ const {chromium}=require('playwright');const fs=require('node:fs');const path=re
  await page.goto('file://'+path.resolve(process.argv[2]));
  if(await page.locator('#count').textContent()!=='8 pending · 0 decided')throw Error('initial');
  await page.locator('#accept').click();if(!(await page.locator('#status').textContent()).includes('Supply'))throw Error('missing provenance accepted');
+ await page.fill('#actor','ก'.repeat(86));await page.fill('#reason','test');await page.click('#accept');
+ if(!(await page.textContent('#status')).includes('Supply'))throw Error('oversize label');
+ await page.fill('#actor','a'.repeat(256));await page.fill('#reason','ก'.repeat(342));await page.click('#accept');
+ if(!(await page.textContent('#status')).includes('Supply'))throw Error('oversize reason');
+ await page.fill('#reason','test');await page.fill('#wording','ก'.repeat(1366));await page.click('#edit');
+ if(!(await page.textContent('#status')).includes('Provide'))throw Error('oversize wording');
+ for(const [priority,avoid] of [['NOT_IN_QUEUE',''],['','NOT_IN_QUEUE'],['DAMAGE_SHOCK,DAMAGE_SHOCK',''],['DAMAGE_SHOCK','DAMAGE_SHOCK']]){
+  await page.fill('#priority',priority);await page.fill('#avoid',avoid);await page.click('#prefs');
+  if(!(await page.textContent('#status')).includes('distinct'))throw Error('invalid preference');
+ }
+ await page.fill('#priority','');await page.fill('#avoid','');await page.fill('#wording',await page.textContent('#original'));
+ await page.click('#accept');
+ if(await page.textContent('#count')!=='7 pending · 1 decided'||JSON.parse(await page.textContent('#log'))[0].actor!=='a'.repeat(256))throw Error('exact byte boundary');
+ await page.reload();
  await page.locator('#actor').fill('synthetic-browser-operator');await page.locator('#reason').fill('scripted validation');
  await page.locator('#accept').click();
  await page.locator('[data-id="10-1"]').click();await page.locator('#wording').fill('Edited fictional wording not semantically validated');

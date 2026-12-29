@@ -114,13 +114,15 @@ func Run(in Input) (Result,error) {
  if in.ReviewMode!=SyntheticMode&&in.ReviewMode!=CallerMode{return Result{},fmt.Errorf("invalid review mode")}
  if len(in.Candidates)<1||len(in.Candidates)>MaxCandidates||len(in.Decisions)>MaxDecisions{return Result{},fmt.Errorf("input bounds exceeded")}
  if !present(in.Preferences.Origin,512)||len(in.Preferences.PriorityKinds)>MaxKinds||len(in.Preferences.AvoidKinds)>MaxKinds{return Result{},fmt.Errorf("invalid preference origin or bounds")}
+ known:=make(map[string]bool,len(in.Candidates))
+ for _,c:=range in.Candidates{known[c.Kind]=true}
  score:=map[string]int{}
  for _,k:=range in.Preferences.PriorityKinds{
-  if !token(k)||score[k]!=0{return Result{},fmt.Errorf("invalid or duplicate priority kind")}
+  if !known[k]||!token(k)||score[k]!=0{return Result{},fmt.Errorf("invalid or duplicate priority kind")}
   score[k]=2
  }
  for _,k:=range in.Preferences.AvoidKinds{
-  if !token(k)||score[k]!=0{return Result{},fmt.Errorf("contradictory or duplicate avoid kind")}
+  if !known[k]||!token(k)||score[k]!=0{return Result{},fmt.Errorf("invalid, contradictory or duplicate avoid kind")}
   score[k]=-2
  }
  items:=map[string]ReviewItem{}

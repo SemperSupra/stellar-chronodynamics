@@ -1,0 +1,72 @@
+[
+  {
+    "id": "solar-reference",
+    "temperature_k": 5780,
+    "luminosity_solar": 1.0,
+    "orbit_au": 1.0,
+    "single_main_sequence": true
+  },
+  {
+    "id": "cool-reference",
+    "temperature_k": 3000,
+    "luminosity_solar": 0.01,
+    "orbit_au": 0.1,
+    "single_main_sequence": true
+  },
+  {
+    "id": "hot-reference",
+    "temperature_k": 7000,
+    "luminosity_solar": 5.0,
+    "orbit_au": 4.0,
+    "single_main_sequence": true
+  },
+  {
+    "id": "luminosity-scaling",
+    "temperature_k": 5780,
+    "luminosity_solar": 4.0,
+    "orbit_au": 2.0,
+    "single_main_sequence": true
+  },
+  {
+    "id": "cool-limit",
+    "temperature_k": 2600,
+    "luminosity_solar": 0.005,
+    "orbit_au": 0.09,
+    "single_main_sequence": true
+  },
+  {
+    "id": "hot-limit",
+    "temperature_k": 7200,
+    "luminosity_solar": 4.0,
+    "orbit_au": 2.0,
+    "single_main_sequence": true
+  },
+  {
+    "id": "missing-temperature",
+    "temperature_k": null,
+    "luminosity_solar": 1.0,
+    "orbit_au": 1.0,
+    "single_main_sequence": true
+  },
+  {
+    "id": "missing-luminosity",
+    "temperature_k": 5780,
+    "luminosity_solar": null,
+    "orbit_au": 1.0,
+    "single_main_sequence": true
+  },
+  {
+    "id": "unsupported-architecture",
+    "temperature_k": 5780,
+    "luminosity_solar": 1.0,
+    "orbit_au": 1.0,
+    "single_main_sequence": false
+  },
+  {
+    "id": "missing-orbit",
+    "temperature_k": 5780,
+    "luminosity_solar": 1.0,
+    "orbit_au": null,
+    "single_main_sequence": true
+  }
+]

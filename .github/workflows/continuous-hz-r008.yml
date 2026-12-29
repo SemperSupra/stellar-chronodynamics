@@ -1,0 +1,39 @@
+name: bounded-continuous-reference-r008
+on:
+  push:
+    branches: [rdte/continuous-reference-r008-20261229]
+    paths: ['b4track/**','cmd/b4track/**','tools/verify_b4track.py','.github/workflows/continuous-hz-r008.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Numeric reference and source experiment
+        run: |
+          set -o pipefail
+          mkdir -p .local/b4
+          go version | tee .local/b4/runtime.txt
+          go test -v ./... | tee .local/b4/tests.txt
+          go test -race ./... | tee .local/b4/race.txt
+          go vet ./...
+          python3 tools/fetch_mist_b3.py /tmp/mist.track.eep | tee .local/b4/source.txt
+          go run ./cmd/b4track -input /tmp/mist.track.eep -orbit 1 -max-gap-log-years 0.1 > .local/b4/result.json
+          go run ./cmd/b4track -input /tmp/mist.track.eep -orbit 1 -max-gap-log-years 0.1 > /tmp/b4-repeat.json
+          cmp .local/b4/result.json /tmp/b4-repeat.json
+          python3 tools/verify_b4track.py /tmp/mist.track.eep .local/b4/result.json | tee .local/b4/oracle.txt
+          sha256sum .local/b4/result.json > .local/b4/sha256.txt
+          rm /tmp/mist.track.eep
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: continuous-hz-r008-evidence
+          path: .local/b4
+          if-no-files-found: error
+          retention-days: 7

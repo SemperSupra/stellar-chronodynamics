@@ -1,0 +1,109 @@
+name: bounded-worldbuilding-r011
+on:
+  push:
+    branches: ['rdte/wbp-r011-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.22.12'
+          cache: false
+      - name: Native E7 and F4 qualification
+        run: |
+          set -o pipefail
+          mkdir -p .local/r011
+          go build -o .local/r011/worldbuilding ./cmd/worldbuilding
+          go version | tee .local/r011/runtime.txt
+          go test -v ./... | tee .local/r011/tests.txt
+          go test -race ./... | tee .local/r011/race.txt
+          go vet ./...
+          go run ./cmd/dossier-history fixtures/integrated-timely.json > .local/r011/histories.json
+          echo '85097aed97618bf5d2277720d614682649448a2e7ed42ddd05b1ba93acb87589  .local/r011/histories.json' | sha256sum -c
+          python3 tools/review_queue.py .local/r011
+          go run ./cmd/validate-review -history .local/r011/histories.json -input .local/r011/review-input.json > .local/r011/neutral.json
+          go run ./cmd/validate-review -history .local/r011/histories.json -input .local/r011/review-input.json > /tmp/neutral-repeat.json
+          python3 tools/test_cli.py .local/r011
+          cmp .local/r011/neutral.json /tmp/neutral-repeat.json
+          python3 tools/build_review_desk.py .local/r011/review-input.json .local/r011/WorldBuilding-R011-Review.html
+          python3 -c 'import json; d=json.load(open(".local/r011/neutral.json")); assert len(d["review"]["pending"])==8 and not d["canonical_accepted"] and not d["unverified_accepted"]; print("PASS 8 pending; no actual choices")' | tee .local/r011/neutral-oracle.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: worldbuilding-r011-native-evidence
+          path: .local/r011
+          retention-days: 7
+          if-no-files-found: error
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.22.12'
+          cache: false
+      - name: Build offline review desk
+        run: |
+          mkdir -p .local/browser
+          go run ./cmd/dossier-history fixtures/integrated-timely.json > .local/browser/histories.json
+          python3 tools/review_queue.py .local/browser
+          python3 tools/build_review_desk.py .local/browser/review-input.json .local/browser/WorldBuilding-R011-Review.html
+          cp .local/browser/WorldBuilding-R011-Review.html .local/browser/review.html
+          CGO_ENABLED=0 go build -trimpath -buildvcs=false -o .local/browser/worldbuilding ./cmd/worldbuilding
+          dir="$PWD/.local/browser"
+          (cd /tmp && "$dir/worldbuilding" inspect -history "$dir/histories.json" > "$dir/inspect.json")
+          python3 tools/build_studio.py .local/browser
+          go run ./cmd/preview-fixture .local/browser/candidate.json > .local/browser/preview.json
+          python3 tools/add_preview.py .local/browser
+          CGO_ENABLED=0 go build -trimpath -buildvcs=false -o .local/browser/worldbuilding-serve ./cmd/worldbuilding-serve
+          python3 tools/test_http.py .local/browser
+      - name: Real mobile-width Chromium and round-trip
+        run: |
+          set -o pipefail
+          npm install --no-save --prefix /tmp/r011-browser playwright@1.52.0
+          /tmp/r011-browser/node_modules/.bin/playwright install --with-deps chromium
+          NODE_PATH=/tmp/r011-browser/node_modules node tools/test_preview.cjs .local/browser
+          NODE_PATH=/tmp/r011-browser/node_modules node tools/test_studio_browser.cjs .local/browser
+          NODE_PATH=/tmp/r011-browser/node_modules node tools/test_review_browser.cjs .local/browser/studio.html .local/browser/scripted-review.json .local/browser/synthetic-mobile.png | tee .local/browser/browser.txt
+          python3 -c 'import json; p=".local/browser/scripted-review.json"; d=json.load(open(p)); d["review_mode"]="SYNTHETIC_OPERATOR_FIXTURE"; json.dump(d,open(".local/browser/scripted-fixture.json","w"))'
+          go run ./cmd/validate-review -history .local/browser/histories.json -input .local/browser/scripted-fixture.json > .local/browser/scripted-result.json
+          python3 -c 'import json; d=json.load(open(".local/browser/scripted-result.json")); assert len(d["review"]["pending"])==5 and len(d["canonical_accepted"])==1 and len(d["unverified_accepted"])==1 and len(d["review"]["rejected"])==1; print("PASS scripted round-trip: 1 canonical, 1 unverified edit, 1 rejection, 5 pending")' | tee .local/browser/oracle.txt
+      - name: Cold package verification
+        run: |
+          set -eu
+          mkdir -p .local/bundle
+          cp .local/browser/{worldbuilding,worldbuilding-serve,studio.html,histories.json,candidate.json,review-input.json,inspect.json} docs/{CLI,INSTALL}.md .local/bundle/
+          (cd .local/bundle && sha256sum * >SHA256SUMS)
+          tar --sort=name --mtime=@0 --owner=0 --group=0 -czf WorldBuilding-R011-linux-amd64.tar.gz -C .local/bundle .
+          cold=$(mktemp -d)
+          tar -xzf WorldBuilding-R011-linux-amd64.tar.gz -C "$cold"
+          (cd "$cold" && sha256sum -c SHA256SUMS)
+          (cd /tmp && HOME="$cold" "$cold/worldbuilding" inspect -history "$cold/histories.json" | cmp - "$cold/inspect.json")
+          python3 tools/test_http.py "$cold"
+          NODE_PATH=/tmp/r011-browser/node_modules node tools/test_studio_browser.cjs "$cold"
+          (cd "$cold" && sha256sum -c SHA256SUMS)
+          tar --sort=name --mtime=@0 --owner=0 --group=0 -czf /tmp/repeat.tar.gz -C .local/bundle .
+          cmp /tmp/repeat.tar.gz WorldBuilding-R011-linux-amd64.tar.gz
+          cp .local/bundle/studio.html studio.html
+          sha256sum WorldBuilding-R011-linux-amd64.tar.gz
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: WorldBuilding-R011
+          path: |
+            WorldBuilding-R011-linux-amd64.tar.gz
+            studio.html
+          retention-days: 7
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: worldbuilding-r011-browser-evidence
+          path: .local/browser
+          retention-days: 7
+          if-no-files-found: error

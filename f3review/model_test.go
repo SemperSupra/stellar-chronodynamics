@@ -5,6 +5,7 @@ import (
  "os"
  "reflect"
  "testing"
+ "strings"
 )
 func fixture(t *testing.T) Input {
  t.Helper()
@@ -39,6 +40,11 @@ func TestPreferenceDoesNotApproveAndTieBreak(t *testing.T){
 }
 func TestExplicitRefusalsAtomic(t *testing.T){
  tests:=map[string]func(*Input){
+  "absent priority":func(x *Input){x.Preferences.PriorityKinds=[]string{"NOT_IN_QUEUE"}},
+  "absent avoid":func(x *Input){x.Preferences.AvoidKinds=[]string{"NOT_IN_QUEUE"}},
+  "oversized Thai label":func(x *Input){x.Decisions[0].Actor=strings.Repeat("ก",86)},
+  "oversized Thai reason":func(x *Input){x.Decisions[0].Reason=strings.Repeat("ก",342)},
+  "oversized Thai wording":func(x *Input){x.Decisions[0].EditedText=strings.Repeat("ก",1366)},
   "invalid mode":func(x *Input){x.ReviewMode="AUTHENTICATED"},
   "duplicate candidate":func(x *Input){x.Candidates[1].ID=x.Candidates[0].ID},
   "non-synthetic candidate":func(x *Input){x.Candidates[0].EvidenceClass="OBSERVED"},
@@ -69,4 +75,17 @@ func TestExplicitRefusalsAtomic(t *testing.T){
 func TestCallerSuppliedRemainsUnverified(t *testing.T){
  in:=fixture(t);in.ReviewMode=CallerMode
  a,e:=Run(in);if e!=nil||a.ReviewMode!=CallerMode||a.Accepted[0].WordingClass!="UNVERIFIED_OPERATOR_WORDING"||a.Limitation==""{t.Fatal("lost verification boundary")}
+}
+
+func TestExactByteLimitsPreserveWhitespace(t *testing.T) {
+	in := fixture(t)
+	d := &in.Decisions[0]
+	d.Actor = strings.Repeat("a", 256)
+	d.Reason = " " + strings.Repeat("ก", 341)
+	d.EditedText = strings.Repeat("ก", 1365) + " "
+	in.Decisions[1].ExpectedText = d.EditedText
+	got, err := Run(in)
+	if err != nil || !reflect.DeepEqual(got.Revisions[0].Decision, *d) {
+		t.Fatalf("boundary text changed or refused: %v", err)
+	}
 }

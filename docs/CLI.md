@@ -1,0 +1,4 @@
+# Offline workbench
+Build with `go build ./cmd/worldbuilding`. Run `worldbuilding --help` or `worldbuilding capabilities --json`.
+Use `worldbuilding inspect -history FILE` to enumerate synthetic histories, then add `-id disrupted`, `-id disrupted:10` or a returned evidence ID. Use `worldbuilding review -history FILE -input FILE` for the legacy F4 JSON result. Neither command changes files or records approval.
+Exit 0 success, 1 I/O, 2 invalid input or limits (history 4 MiB, review 1 MiB), 3 unknown or stale inspection. Inspection errors after reading return an error envelope, other failures use stderr and empty stdout. Use unique JSON keys and regular files.

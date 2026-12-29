@@ -1,0 +1,114 @@
+{
+  "schema_version": "0.1",
+  "evidence_grade": "SYNTHETIC_HYPOTHESES",
+  "profiles": [
+    {
+      "id": "surface-water",
+      "habitat_class": "open_surface",
+      "temperature_k": {
+        "min": 273,
+        "max": 330
+      },
+      "pressure_bar": {
+        "min": 0.5,
+        "max": 5
+      },
+      "solvent": "water",
+      "energy_sources": [
+        "stellar"
+      ],
+      "confidence": "hypothetical"
+    },
+    {
+      "id": "subglacial-water",
+      "habitat_class": "subglacial_ocean",
+      "temperature_k": {
+        "min": 260,
+        "max": 320
+      },
+      "pressure_bar": {
+        "min": 1,
+        "max": 250
+      },
+      "solvent": "water",
+      "energy_sources": [
+        "tidal",
+        "geothermal"
+      ],
+      "confidence": "hypothetical"
+    },
+    {
+      "id": "cryogenic-solvent",
+      "habitat_class": "cold_liquid",
+      "temperature_k": {
+        "min": 80,
+        "max": 125
+      },
+      "pressure_bar": {
+        "min": 0.5,
+        "max": 10
+      },
+      "solvent": "methane",
+      "energy_sources": [
+        "chemical"
+      ],
+      "confidence": "hypothetical"
+    }
+  ],
+  "environments": [
+    {
+      "id": "fictional-surface",
+      "epoch_gyr": 1,
+      "temperature_k": 298,
+      "pressure_bar": 1,
+      "available_solvent": "water",
+      "energy_source": "stellar",
+      "evidence": "SYNTHETIC"
+    },
+    {
+      "id": "fictional-surface",
+      "epoch_gyr": 5,
+      "temperature_k": 390,
+      "pressure_bar": 1,
+      "available_solvent": "water",
+      "energy_source": "stellar",
+      "evidence": "SYNTHETIC"
+    },
+    {
+      "id": "fictional-ice-ocean",
+      "epoch_gyr": 1,
+      "temperature_k": 280,
+      "pressure_bar": 45,
+      "available_solvent": "water",
+      "energy_source": "tidal",
+      "evidence": "SYNTHETIC"
+    },
+    {
+      "id": "fictional-ice-ocean",
+      "epoch_gyr": 5,
+      "temperature_k": null,
+      "pressure_bar": 50,
+      "available_solvent": "water",
+      "energy_source": "tidal",
+      "evidence": "SYNTHETIC"
+    },
+    {
+      "id": "fictional-cold-lake",
+      "epoch_gyr": 1,
+      "temperature_k": 96,
+      "pressure_bar": 1.6,
+      "available_solvent": "methane",
+      "energy_source": "chemical",
+      "evidence": "SYNTHETIC"
+    },
+    {
+      "id": "fictional-cold-lake",
+      "epoch_gyr": 5,
+      "temperature_k": 140,
+      "pressure_bar": 1.6,
+      "available_solvent": "methane",
+      "energy_source": "chemical",
+      "evidence": "SYNTHETIC"
+    }
+  ]
+}

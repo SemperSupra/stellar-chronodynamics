@@ -1,0 +1,13 @@
+{
+ "schema_version":"0.1",
+ "evidence_grade":"SYNTHETIC_HYPOTHESES",
+ "profiles":[
+  {"id":"engineered-water","habitat_class":"sealed engineered habitat","temperature_k":{"min":285,"max":310},"pressure_bar":{"min":0.8,"max":1.2},"solvent":"water","energy_sources":["engineered"],"confidence":"hypothetical"},
+  {"id":"subsurface-water","habitat_class":"hypothetical subsurface habitat","temperature_k":{"min":260,"max":290},"pressure_bar":{"min":2,"max":100},"solvent":"water","energy_sources":["geothermal"],"confidence":"hypothetical"}
+ ],
+ "environments":[
+  {"id":"assumed-engineered","epoch_gyr":0,"temperature_k":295,"pressure_bar":1,"available_solvent":"water","energy_source":"engineered","evidence":"SYNTHETIC"},
+  {"id":"assumed-subsurface","epoch_gyr":0,"temperature_k":275,"pressure_bar":10,"available_solvent":"water","energy_source":"geothermal","evidence":"SYNTHETIC"},
+  {"id":"unknown-real-environment","epoch_gyr":0,"temperature_k":null,"pressure_bar":null,"available_solvent":null,"energy_source":null,"evidence":"SYNTHETIC"}
+ ]
+}

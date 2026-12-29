@@ -19,6 +19,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p .local/r011
+          go build -o .local/r011/worldbuilding ./cmd/worldbuilding
           go version | tee .local/r011/runtime.txt
           go test -v ./... | tee .local/r011/tests.txt
           go test -race ./... | tee .local/r011/race.txt
@@ -28,6 +29,7 @@ jobs:
           python3 tools/review_queue.py .local/r011
           go run ./cmd/validate-review -history .local/r011/histories.json -input .local/r011/review-input.json > .local/r011/neutral.json
           go run ./cmd/validate-review -history .local/r011/histories.json -input .local/r011/review-input.json > /tmp/neutral-repeat.json
+          python3 tools/test_cli.py .local/r011
           cmp .local/r011/neutral.json /tmp/neutral-repeat.json
           python3 tools/build_review_desk.py .local/r011/review-input.json .local/r011/WorldBuilding-R011-Review.html
           python3 -c 'import json; d=json.load(open(".local/r011/neutral.json")); assert len(d["review"]["pending"])==8 and not d["canonical_accepted"] and not d["unverified_accepted"]; print("PASS 8 pending; no actual choices")' | tee .local/r011/neutral-oracle.txt
@@ -53,12 +55,18 @@ jobs:
           go run ./cmd/dossier-history fixtures/integrated-timely.json > .local/browser/histories.json
           python3 tools/review_queue.py .local/browser
           python3 tools/build_review_desk.py .local/browser/review-input.json .local/browser/WorldBuilding-R011-Review.html
+          cp .local/browser/WorldBuilding-R011-Review.html .local/browser/review.html
+          go build -o .local/browser/worldbuilding ./cmd/worldbuilding
+          dir="$PWD/.local/browser"
+          (cd /tmp && "$dir/worldbuilding" inspect -history "$dir/histories.json" > "$dir/inspect.json")
+          python3 tools/build_studio.py .local/browser
       - name: Real mobile-width Chromium and round-trip
         run: |
           set -o pipefail
           npm install --no-save --prefix /tmp/r011-browser playwright@1.52.0
           /tmp/r011-browser/node_modules/.bin/playwright install --with-deps chromium
-          NODE_PATH=/tmp/r011-browser/node_modules node tools/test_review_browser.cjs .local/browser/WorldBuilding-R011-Review.html .local/browser/scripted-review.json .local/browser/synthetic-mobile.png | tee .local/browser/browser.txt
+          NODE_PATH=/tmp/r011-browser/node_modules node tools/test_studio_browser.cjs .local/browser
+          NODE_PATH=/tmp/r011-browser/node_modules node tools/test_review_browser.cjs .local/browser/studio.html .local/browser/scripted-review.json .local/browser/synthetic-mobile.png | tee .local/browser/browser.txt
           python3 -c 'import json; p=".local/browser/scripted-review.json"; d=json.load(open(p)); d["review_mode"]="SYNTHETIC_OPERATOR_FIXTURE"; json.dump(d,open(".local/browser/scripted-fixture.json","w"))'
           go run ./cmd/validate-review -history .local/browser/histories.json -input .local/browser/scripted-fixture.json > .local/browser/scripted-result.json
           python3 -c 'import json; d=json.load(open(".local/browser/scripted-result.json")); assert len(d["review"]["pending"])==5 and len(d["canonical_accepted"])==1 and len(d["unverified_accepted"])==1 and len(d["review"]["rejected"])==1; print("PASS scripted round-trip: 1 canonical, 1 unverified edit, 1 rejection, 5 pending")' | tee .local/browser/oracle.txt

@@ -1,0 +1,4 @@
+# Linux amd64 R011 demonstration
+Extract the bundle to a new directory. Check `sha256sum -c SHA256SUMS` before use. Open studio.html locally in Chromium. Select a history day and follow a disrupted event into review. Export writes a local file only. Keep real feedback private.
+Run `./worldbuilding inspect -history histories.json -id disrupted`. Copy one evidence ID into the same command after -id to inspect an event. Run `./worldbuilding review -history histories.json -input review-input.json` for the neutral queue. The original source is histories.json. The alternative candidate.json represents a fictional change from 60 to 40. Reopen the original for a clean comparison.
+Optional local API: `./worldbuilding-serve -history histories.json -port 0`. Use the printed loopback address and /v1/histories, then Ctrl-C to stop. No service installation. All data is synthetic. No authentication or owner approval is implied.

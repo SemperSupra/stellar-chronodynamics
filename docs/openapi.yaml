@@ -1,0 +1,111 @@
+openapi: 3.1.1
+info:
+  title: Read-only synthetic history inspection
+  version: 1.0.0
+  description: |
+    Run worldbuilding-serve -history FILE -port 0 and use the emitted loopback URL.
+    Only the literal bound Host is accepted. Omit Origin, query and request body.
+    No authentication, persistence, approval, validation of scientific claims or remote service.
+    Request URI maximum 512 bytes. Errors include invalid input (400), foreign Host or
+    Origin (403), missing route or event (404), unsupported method (405), stale source
+    (409), nonempty body (413), oversized URI (414). Applies after HTTP parsing.
+servers:
+  - url: 'http://127.0.0.1:{port}'
+    variables:
+      port: {default: '8080'}
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {const: OK}
+        default: {$ref: '#/components/responses/Failure'}
+  /v1/capabilities:
+    get:
+      operationId: capabilities
+      responses:
+        '200':
+          description: Read-only inspection
+          content:
+            application/json:
+              schema:
+                const: {schema_version: v1, operations: [inspect], read_only: true}
+        default: {$ref: '#/components/responses/Failure'}
+  /v1/histories:
+    get:
+      operationId: listHistories
+      responses:
+        '200': {$ref: '#/components/responses/Inspection'}
+        default: {$ref: '#/components/responses/Failure'}
+  /v1/events/{id}:
+    get:
+      operationId: getEvent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Use an evidence ID from listHistories verbatim.
+          schema: {type: string, maxLength: 501}
+      responses:
+        '200': {$ref: '#/components/responses/Inspection'}
+        default: {$ref: '#/components/responses/Failure'}
+components:
+  responses:
+    Inspection:
+      description: Synthetic history summaries or one event
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Envelope'}
+    Failure:
+      description: Request refused
+      content:
+        application/json:
+          schema:
+            allOf:
+              - {$ref: '#/components/schemas/Envelope'}
+              - required: [error]
+                properties:
+                  status: {const: ERROR}
+                  result: {type: 'null'}
+  schemas:
+    Envelope:
+      type: object
+      required: [schema_version, operation, status, source_sha256, evidence_ids, result, limitations]
+      properties:
+        schema_version: {const: v1}
+        operation: {const: inspect}
+        status: {enum: [OK, ERROR]}
+        source_sha256: {type: string, pattern: '^([0-9a-f]{64})?$'}
+        evidence_ids: {type: array, items: {type: string}}
+        limitations: {type: array, items: {type: string}}
+        result:
+          oneOf:
+            - type: 'null'
+            - type: array
+              items:
+                type: object
+                required: [id, evidence_class, days]
+                properties:
+                  id: {enum: [steady, disrupted]}
+                  evidence_class: {const: SYNTHETIC}
+                  days: {type: array, items: {type: integer}}
+            - type: object
+              required: [day, kind, before, after]
+              properties:
+                day: {type: integer}
+                kind: {type: string}
+                before: {type: integer}
+                after: {type: integer}
+        error:
+          type: object
+          required: [code]
+          properties:
+            code: {enum: [INVALID_INPUT, NOT_FOUND, LIMIT_EXCEEDED, UNSUPPORTED, STALE_REVISION]}

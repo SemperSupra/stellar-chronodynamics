@@ -89,13 +89,16 @@ jobs:
           python3 tools/test_http.py "$cold"
           NODE_PATH=/tmp/r011-browser/node_modules node tools/test_studio_browser.cjs "$cold"
           (cd "$cold" && sha256sum -c SHA256SUMS)
+          tar --sort=name --mtime=@0 --owner=0 --group=0 -czf /tmp/repeat.tar.gz -C .local/bundle .
+          cmp /tmp/repeat.tar.gz WorldBuilding-R011-linux-amd64.tar.gz
+          cp .local/bundle/studio.html studio.html
           sha256sum WorldBuilding-R011-linux-amd64.tar.gz
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: WorldBuilding-R011
           path: |
             WorldBuilding-R011-linux-amd64.tar.gz
-            .local/bundle/studio.html
+            studio.html
           retention-days: 7
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()

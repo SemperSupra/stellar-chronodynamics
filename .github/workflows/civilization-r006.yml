@@ -1,0 +1,40 @@
+name: bounded-civilization-r006
+on:
+  push:
+    branches: [rdte/civilization-r006-20261229]
+    paths: ['e4stock/**','e4eco/**','e4history/**','cmd/civilization/**','fixtures/civilization-*.json','tools/verify_civilization.py','.github/workflows/civilization-r006.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Qualify synthetic history
+        run: |
+          set -o pipefail
+          mkdir -p .local/civilization
+          go version | tee .local/civilization/runtime.txt
+          go test -v ./... | tee .local/civilization/tests.txt
+          go test -race ./... | tee .local/civilization/race.txt
+          go vet ./...
+          for f in fixtures/civilization-*.json; do
+            n=$(basename "$f")
+            go run ./cmd/civilization -input "$f" > ".local/civilization/$n"
+            go run ./cmd/civilization -input "$f" > /tmp/civ-repeat.json
+            cmp ".local/civilization/$n" /tmp/civ-repeat.json
+          done
+          python3 tools/verify_civilization.py .local/civilization | tee .local/civilization/oracle.txt
+          sha256sum .local/civilization/civilization-*.json > .local/civilization/sha256.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: synthetic-civilization-r006
+          path: .local/civilization
+          if-no-files-found: error
+          retention-days: 7

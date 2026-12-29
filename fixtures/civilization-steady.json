@@ -1,0 +1,79 @@
+{
+  "stock": {
+    "days": 5,
+    "initial": {
+      "food": 14,
+      "water": 14,
+      "energy": 14,
+      "oxygen": 14,
+      "material": 14
+    },
+    "demand": {
+      "food": 2,
+      "water": 2,
+      "energy": 2,
+      "oxygen": 2,
+      "material": 2
+    },
+    "deliveries": [],
+    "technologies": [
+      {
+        "id": "basic",
+        "unlock_day": 2,
+        "requires": []
+      },
+      {
+        "id": "agriculture",
+        "unlock_day": 3,
+        "requires": [
+          "basic"
+        ]
+      }
+    ],
+    "recipes": [
+      {
+        "id": "greenhouse",
+        "requires": [
+          "agriculture"
+        ],
+        "input": {
+          "energy": 1,
+          "material": 1
+        },
+        "output": {
+          "food": 3
+        },
+        "max_runs": 1
+      }
+    ]
+  },
+  "ecology": {
+    "initial_population": 4,
+    "refuge_capacity": 4,
+    "initial_pressure": 0,
+    "initial_damage": 0,
+    "policy": {
+      "stress_threshold": 20,
+      "crisis_threshold": 50,
+      "shortfall_pressure": 30,
+      "damage_pressure": 20
+    },
+    "days": [
+      {
+        "day": 1
+      },
+      {
+        "day": 2
+      },
+      {
+        "day": 3
+      },
+      {
+        "day": 4
+      },
+      {
+        "day": 5
+      }
+    ]
+  }
+}

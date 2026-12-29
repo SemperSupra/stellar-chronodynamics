@@ -1,0 +1,62 @@
+{
+  "id": "fictional-timely-resupply",
+  "days": 10,
+  "depart_day": 1,
+  "arrival_day": 3,
+  "founding": {
+    "id": "fictional-founding",
+    "source": {
+      "food": 100,
+      "water": 40,
+      "material": 40,
+      "energy": 40,
+      "labor": 20
+    },
+    "manifest": {
+      "food": 10,
+      "water": 8,
+      "material": 15,
+      "energy": 20,
+      "labor": 10
+    },
+    "settlers": 4,
+    "source_people": 12,
+    "commission": {
+      "input": {
+        "food": 0,
+        "water": 0,
+        "material": 4,
+        "energy": 3,
+        "labor": 2
+      },
+      "output": {
+        "food": 0,
+        "water": 0,
+        "material": 0,
+        "energy": 0,
+        "labor": 0
+      }
+    },
+    "production": {
+      "input": {
+        "food": 0,
+        "water": 1,
+        "material": 2,
+        "energy": 2,
+        "labor": 1
+      },
+      "output": {
+        "food": 5,
+        "water": 0,
+        "material": 0,
+        "energy": 0,
+        "labor": 0
+      }
+    },
+    "requested": 2
+  },
+  "daily_demand": 5,
+  "resupply": 20,
+  "resupply_depart": 1,
+  "resupply_arrival": 3
+}

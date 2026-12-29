@@ -1,0 +1,58 @@
+name: bounded-integrated-r004
+on:
+  push:
+    branches: [rdte/integrated-r004-20261229]
+    paths: ['colonization/**','settlement/**','integrated/**','cmd/integrated/**','fixtures/integrated-*.json','tools/verify_integrated.py','.github/workflows/integrated-r004.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Unit tests and independent controls
+        run: |
+          set -o pipefail
+          mkdir -p .local/integrated
+          go version | tee .local/integrated/runtime.txt
+          go test -v ./... | tee .local/integrated/tests.txt
+          go test -race ./... | tee .local/integrated/race.txt
+          go vet ./...
+      - name: CLI fixtures and independent cross-check
+        run: |
+          set -o pipefail
+          for fixture in fixtures/integrated-*.json; do
+            name=$(basename "$fixture" .json)
+            go run ./cmd/integrated -input "$fixture" > ".local/integrated/$name.json"
+            go run ./cmd/integrated -input "$fixture" > /tmp/integrated-repeat.json
+            cmp ".local/integrated/$name.json" /tmp/integrated-repeat.json
+          done
+          python3 tools/verify_integrated.py .local/integrated | tee .local/integrated/oracle.txt
+          sha256sum .local/integrated/*.json > .local/integrated/sha256.txt
+          go build -o /tmp/integrated ./cmd/integrated
+          python3 - <<'PYTHON'
+          import json, pathlib, subprocess
+          valid=pathlib.Path("fixtures/integrated-timely.json")
+          cases={"unknown":json.dumps(dict(json.loads(valid.read_text()), unknown=1)), "trailing":valid.read_text()+"{}", "null":"null", "excess":valid.read_text()+" "*65537}
+          for name, value in cases.items():
+              p=pathlib.Path("/tmp/integrated-"+name+".json")
+              p.write_text(value)
+              r=subprocess.run(["/tmp/integrated","-input",str(p)],capture_output=True)
+              assert r.returncode != 0 and not r.stdout, (name,r.returncode)
+              print("PASS CLI refusal",name)
+          r=subprocess.run(["/tmp/integrated","-input",str(valid),"extra"],capture_output=True)
+          assert r.returncode!=0 and not r.stdout
+          print("PASS CLI refusal positional")
+          PYTHON
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: synthetic-integrated-r004
+          path: .local/integrated
+          if-no-files-found: error
+          retention-days: 7

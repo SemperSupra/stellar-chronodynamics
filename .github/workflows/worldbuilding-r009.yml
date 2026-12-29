@@ -1,0 +1,97 @@
+name: bounded-worldbuilding-r009
+on:
+  push:
+    branches: [rdte/worldbuilding-r009-20261229]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Native E7 and F4 qualification
+        run: |
+          set -o pipefail
+          mkdir -p .local/r009
+          go version | tee .local/r009/runtime.txt
+          go test -v ./... | tee .local/r009/tests.txt
+          go test -race ./... | tee .local/r009/race.txt
+          go vet ./...
+          go run ./cmd/dossier-history fixtures/integrated-timely.json > .local/r009/histories.json
+          echo '85097aed97618bf5d2277720d614682649448a2e7ed42ddd05b1ba93acb87589  .local/r009/histories.json' | sha256sum -c
+          python3 tools/review_queue.py .local/r009
+          go run ./cmd/validate-review -history .local/r009/histories.json -input .local/r009/review-input.json > .local/r009/neutral.json
+          go run ./cmd/validate-review -history .local/r009/histories.json -input .local/r009/review-input.json > /tmp/neutral-repeat.json
+          cmp .local/r009/neutral.json /tmp/neutral-repeat.json
+          python3 tools/build_review_desk.py .local/r009/review-input.json .local/r009/WorldBuilding-R009-Review.html
+          python3 -c 'import json; d=json.load(open(".local/r009/neutral.json")); assert len(d["review"]["pending"])==8 and not d["canonical_accepted"] and not d["unverified_accepted"]; print("PASS 8 pending; no actual choices")' | tee .local/r009/neutral-oracle.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: worldbuilding-r009-native-evidence
+          path: .local/r009
+          retention-days: 7
+          if-no-files-found: error
+  dynamics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: D2 observed-source bounded propagation
+        run: |
+          set -o pipefail
+          mkdir -p .local/d2
+          go test -v ./d2dynamics/... | tee .local/d2/tests.txt
+          python3 d2dynamics/tools/fetch.py .local/d2
+          go run ./d2dynamics/cmd/d2 -input .local/d2/input.json > .local/d2/result.json
+          go run ./d2dynamics/cmd/d2 -input .local/d2/input.json > /tmp/d2-repeat.json
+          cmp .local/d2/result.json /tmp/d2-repeat.json
+          python3 d2dynamics/tools/verify.py .local/d2 | tee .local/d2/oracle.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: worldbuilding-r009-d2-evidence
+          path: .local/d2
+          retention-days: 7
+          if-no-files-found: error
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build offline review desk
+        run: |
+          mkdir -p .local/browser
+          go run ./cmd/dossier-history fixtures/integrated-timely.json > .local/browser/histories.json
+          python3 tools/review_queue.py .local/browser
+          python3 tools/build_review_desk.py .local/browser/review-input.json .local/browser/WorldBuilding-R009-Review.html
+      - name: Real mobile-width Chromium and round-trip
+        run: |
+          set -o pipefail
+          npm install --no-save --prefix /tmp/r009-browser playwright@1.52.0
+          /tmp/r009-browser/node_modules/.bin/playwright install --with-deps chromium
+          NODE_PATH=/tmp/r009-browser/node_modules node tools/test_review_browser.cjs .local/browser/WorldBuilding-R009-Review.html .local/browser/scripted-review.json .local/browser/synthetic-mobile.png | tee .local/browser/browser.txt
+          python3 -c 'import json; p=".local/browser/scripted-review.json"; d=json.load(open(p)); d["review_mode"]="SYNTHETIC_OPERATOR_FIXTURE"; json.dump(d,open(".local/browser/scripted-fixture.json","w"))'
+          go run ./cmd/validate-review -history .local/browser/histories.json -input .local/browser/scripted-fixture.json > .local/browser/scripted-result.json
+          python3 -c 'import json; d=json.load(open(".local/browser/scripted-result.json")); assert len(d["review"]["pending"])==5 and len(d["canonical_accepted"])==1 and len(d["unverified_accepted"])==1 and len(d["review"]["rejected"])==1; print("PASS scripted round-trip: 1 canonical, 1 unverified edit, 1 rejection, 5 pending")' | tee .local/browser/oracle.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: worldbuilding-r009-browser-evidence
+          path: .local/browser
+          retention-days: 7
+          if-no-files-found: error

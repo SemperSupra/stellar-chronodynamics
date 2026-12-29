@@ -1,0 +1,17 @@
+{
+ "initial":{"day":9,"colony":4,"colony_workers":2,"refuge":1,"refuge_workers":1},
+ "actions":[
+  {"day":10,"refuge_capacity":5,"transfer_requested":2,"transfer_workers":1,"transfer_to":"REFUGE","travel_days":2,"travel_paid":true},
+  {"day":11,"refuge_capacity":5},
+  {"day":12,"refuge_capacity":5},
+  {"day":13,"refuge_capacity":5,"births":1,"mature":1,"fragment_requested":1,"fragment_workers":1},
+  {"day":14,"refuge_capacity":5}
+ ],
+ "locations":[
+  {"id":"colony","initial":{"food":20},"per_person":{"food":1}},
+  {"id":"refuge","initial":{"food":20},"per_person":{"food":1}},
+  {"id":"transit","initial":{"food":20},"per_person":{"food":1}},
+  {"id":"fragment","initial":{"food":20},"per_person":{"food":1}}
+ ],
+ "tech":[],"shipments":[]
+}

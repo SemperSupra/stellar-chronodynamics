@@ -33,6 +33,18 @@ assert len(windows) == 8 and all(w["start_gyr"] == 0 for w in windows)
 until = {w["system_id"]: 2460+w["end_gyr"]*1e9 for w in windows}
 assert until == years, (until, years)
 
+# A 10 ly trip at 10c plus 15 years matures at 2476.
+case = dict(geometry=dict(schema="synthetic.stellar-route.v1", origin="O",
+            objects=[dict(id=name, ra_deg=0, dec_deg=0, distance_ly=d)
+                     for name,d in [("O",0),("T",10)]]),
+            branching=True, max_leg_ly=35, speed_c=10, maturation_years=15,
+            launch_interval_years=5, start_year=2460, end_year=2580)
+for limit, expected in [(2461,0),(2476,0),(2477,1)]:
+    case["until"] = {"T":limit}
+    actual = json.loads(subprocess.check_output(["./temporal","/dev/stdin"],
+                        input=json.dumps(case).encode()))
+    assert actual == overlay.r18.compute(case) and actual["settled"] == expected
+
 base = json.loads((out/"baseline.json").read_text())
 control = overlay.run(geo, props, "./temporal", out/"control.json", dict.fromkeys(hosts, 3000))
 assert control == base

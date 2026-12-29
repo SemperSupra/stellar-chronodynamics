@@ -1,0 +1,39 @@
+name: bounded-worldbuilding-dossier-r007
+on:
+  push:
+    branches: [rdte/dossier-r007-20261229]
+    paths: ['e5resource/**','e5society/**','cmd/dossier-history/**','fixtures/dossier-habitats.json','tools/build_dossier.py','.github/workflows/dossier-r007.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Native and observed-system dossier
+        run: |
+          set -o pipefail
+          mkdir -p .local/dossier
+          go version | tee .local/dossier/runtime.txt
+          go test -v ./... | tee .local/dossier/tests.txt
+          go test -race ./... | tee .local/dossier/race.txt
+          go vet ./...
+          go run ./cmd/dossier-history fixtures/integrated-timely.json > .local/dossier/histories.json
+          go run ./cmd/dossier-history fixtures/integrated-timely.json > /tmp/repeat.json
+          cmp .local/dossier/histories.json /tmp/repeat.json
+          go run ./cmd/catalog -live -out .local/dossier/catalog | tee .local/dossier/catalog-log.txt
+          go run ./cmd/habitat -input fixtures/dossier-habitats.json -out .local/dossier/habitat | tee .local/dossier/habitat-log.txt
+          python3 tools/build_dossier.py .local/dossier | tee .local/dossier/oracle.txt
+          sha256sum .local/dossier/dossier.json .local/dossier/dossier.md .local/dossier/histories.json > .local/dossier/sha256.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: observed-system-dossier-r007
+          path: .local/dossier
+          if-no-files-found: error
+          retention-days: 7

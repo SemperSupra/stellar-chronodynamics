@@ -50,7 +50,7 @@ let current,visible,events,visitor=false,targets=[];
 t.min=D.start;t.max=D.end;t.value=D.end;
 for(const c of new Set(D.records.map(r=>r.civ))){const n=document.createElement('span');n.style.color=color(c);n.textContent='● '+c+'  ';$('legend').append(n)}
 function draw(){
- const w=map.clientWidth,h=map.clientHeight;if(!w||!h)return;
+ const w=map.clientWidth,h=map.clientHeight;if(w<=44||h<=54){targets=[];return}
  const d=Math.min(2,devicePixelRatio||1);map.width=w*d;map.height=h*d;ctx.scale(d,d);
  const cx=w/2,cy=h/2,coords=D.stars.map(s=>{const [x,y,z]=['x','y','z'].map(k=>s[k]+s['v'+k]*Number(t.value));return [s.id,.8*x+.6*y,.6*y*.8-.6*.6*x-.8*z]});
  const scale=Math.min((cx-22)/Math.max(1,...coords.map(a=>Math.abs(a[1]))),(cy-27)/Math.max(1,...coords.map(a=>Math.abs(a[2]))));

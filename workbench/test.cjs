@@ -6,6 +6,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   p.setDefaultTimeout(5000);
   p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(!r.url().startsWith('file:'))errors.push(r.url())});
   await p.goto(pathToFileURL('out/WorldBuilding-R015.html').href);
+  await p.locator('#a13chart').evaluate(async c=>{
+   const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+   c.style.width='32px';await frame();
+   c.style.removeProperty('width');await frame();
+  });
   assert.deepEqual(errors,[]);
   const ids=await p.locator('#a13site option').evaluateAll(a=>a.map(x=>x.value));
   assert.equal(ids.length,34);

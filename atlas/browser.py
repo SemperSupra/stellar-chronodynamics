@@ -15,7 +15,12 @@ document.querySelector('#author').click()
 verify(document.querySelector('#record').options.length===D.records.length)
 verify(document.querySelector('#copy').textContent.includes('Inscription'))
 verify(document.body.scrollWidth<=innerWidth+2)
-document.title='ATLAS-PASSED'
+for (let key of ['knowledge','law','lifecycle','science']){
+ document.querySelector('#layer').value=key
+ research()
+ verify(document.querySelectorAll('#research article').length>1)
+}
+document.title='ATLAS-PASSED' 
 </script>"""
 with tempfile.TemporaryDirectory() as tmp:
     page=Path(tmp)/'test.html'
@@ -26,3 +31,4 @@ with tempfile.TemporaryDirectory() as tmp:
             text=True,timeout=30)
         assert '<title>ATLAS-PASSED</title>' in html, width
         print('BROWSER PASS',width)
+

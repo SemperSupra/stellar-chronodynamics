@@ -87,3 +87,4 @@ def recover(record, visitor, year):
     return dict(status=status, text=text, visitor=visitor, year=year,
                 artifact_id=record["id"], script=record["script"],
                 interpretation="TRANSCRIPTION" if native else "TENTATIVE_GLOSS")
+

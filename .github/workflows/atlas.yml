@@ -12,9 +12,17 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: SemperSupra/oxce-world-systems
+          ref: fcf7a0cf6b7bc263fbee812d672b87e3fc5c244f
+          path: world
+          persist-credentials: false
       - run: |
           python3 atlas/stars.py
           python3 -m unittest discover -s atlas
+          python3 atlas/replay.py
+          python3 atlas/browser.py
           python3 atlas/build.py
           sha256sum evidence/* > hashes
           python3 atlas/build.py
@@ -26,4 +34,6 @@ jobs:
           name: Atlas
           path: evidence
           retention-days: 7
+      - name: Verify published reference rows
+        run: python3 atlas/science.py
 

@@ -39,7 +39,7 @@
                  ids.append(site["id"])
      return sorted(ids)
 -def run(geo_path,property_path,go_binary,out):
-+def run(geo_path,property_path,go_binary,out,until=None):
++def run(geo_path,property_path,go_binary,out,until=None,ledger=None):
      geom=json.loads(Path(geo_path).read_text());m=json.loads(Path(property_path).read_text())
      if geom["schema"]!="synthetic.stellar-route.v1" or m["schema"]!="public-astro-planet-parameters.r21.v1":
          raise ValueError("source schema mismatch")
@@ -51,3 +51,7 @@
              if len(scenario["geometry"]["objects"])<2:
                  got={"settled":0,"matured":0,"colonies":[],"events":[]}
              else:
+@@ -76,2 +77,3 @@
++            if ledger is not None:ledger.append(got["events"])
+             cairn=next((x for x in got["colonies"] if x["id"]=="Kepler-442"),None)
+             result={"environment_index":idx,"policy":policy,"max_leg_ly":leg,"speed_c":speed,

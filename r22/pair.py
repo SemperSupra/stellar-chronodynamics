@@ -48,15 +48,39 @@ for limit, expected in [(2461,0),(2476,0),(2477,1)]:
 base = json.loads((out/"baseline.json").read_text())
 control = overlay.run(geo, props, "./temporal", out/"control.json", dict.fromkeys(hosts, 3000))
 assert control == base
-trial = overlay.run(geo, props, "./temporal", out/"trial.json", until)
-assert base["cells"] == trial["cells"] == 1584
-changed = 0
-for a,b in zip(base["rows"],trial["rows"],strict=True):
-    for key in ("environment_index","policy","max_leg_ly","speed_c","branching",
-                "maturation_policy","global_maturation_years","eligible_hosts"):
-        assert a[key] == b[key]
-    changed += a["events_sha256"] != b["events_sha256"]
-assert changed > 0
-print("CHANGED", changed, "CLOSURES", until)
-for name, data in [("baseline",base),("trial",trial)]:
-    print(name, data["complete_row_sha256"], data["counts"])
+# Rotate the eight Stellar outputs, preserving their joint distribution.
+# This balances host/date assignments but does not sample all permutations.
+summary = []
+frequencies = [0] * base["cells"]
+for shift in range(len(hosts)):
+    dates = {host: until[hosts[(i+shift) % len(hosts)]] for i,host in enumerate(hosts)}
+    name = "trial" if not shift else f"rotation-{shift}"
+    ledger = []
+    trial = overlay.run(geo, props, "./temporal", out/f"{name}.json", dates, ledger)
+    assert base["cells"] == trial["cells"] == len(ledger) == 1584
+    changed = exposed = 0
+    for i,(a,b,events) in enumerate(zip(base["rows"],trial["rows"],ledger,strict=True)):
+        for key in ("environment_index","policy","max_leg_ly","speed_c","branching",
+                    "maturation_policy","global_maturation_years","eligible_hosts"):
+            assert a[key] == b[key]
+        diff = a["events_sha256"] != b["events_sha256"]
+        changed += diff
+        frequencies[i] += diff
+        assert len(events) == b["settled"]
+        for e in events:
+            assert e["depart"] < dates.get(e["from"],3000)
+            assert e["depart"] <= e["arrive"] <= e["mature"] < dates[e["to"]]
+            exposed += dates[e["to"]] <= 2580
+    assert changed > 0
+    totals = [sum(x[k] for x in trial["counts"].values()) for k in ("settled","matured")]
+    summary.append(dict(shift=shift, closures=dates, changed=changed, settled=totals[0],
+                        matured=totals[1], closed_by_census=exposed, sha=trial["complete_row_sha256"]))
+    (out/f"{name}-events.json").write_text(json.dumps(ledger,sort_keys=True))
+    print("ROTATION",shift,changed,*totals,exposed,trial["complete_row_sha256"])
+for host in hosts:
+    assert sorted(x["closures"][host] for x in summary) == sorted(years.values())
+hist = [frequencies.count(i) for i in range(9)]
+assert sum(hist)==1584
+print("FREQUENCIES",hist,"BASE",base["complete_row_sha256"])
+(out/"balanced.json").write_text(json.dumps(dict(rotations=summary,
+    change_histogram=hist, baseline=base["counts"]),indent=2,sort_keys=True))

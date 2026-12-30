@@ -71,7 +71,14 @@ func verify(s integrated.Scenario, r Request, active string) (Receipt, []byte, e
 func Replay(dir string, s integrated.Scenario) ([]Receipt, error) {
 	b, err := os.ReadFile(filepath.Join(dir, "HEAD"))
 	if errors.Is(err, os.ErrNotExist) {
-		return []Receipt{}, nil
+		entries, readErr := os.ReadDir(dir)
+        if readErr != nil { return nil, readErr }
+        for _, entry := range entries {
+            if entry.Name() != ".writer" || !entry.IsDir() {
+                return nil, errors.New("missing HEAD in nonempty journal; preserve directory for recovery")
+            }
+        }
+        return []Receipt{}, nil
 	}
 	if err != nil {
 		return nil, err

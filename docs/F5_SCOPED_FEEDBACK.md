@@ -14,7 +14,7 @@ and request returns the original receipt. Capacity is 256 records.
 
 Replay follows HEAD to immutable JSON objects whose filenames hash the bytes
 with head empty. It verifies all ancestors and recomputes receipts. A missing
-HEAD represents an empty journal. Local disk custody is assumed. The chain
+HEAD is valid only in an empty directory apart from the writer lock. If any objects remain, preserve them and restore from a verified backup. Never infer the latest decision from file times. Local disk custody is assumed. The chain
 cannot prove identity or detect removal or rollback of HEAD by an external writer.
 
 On a local Linux filesystem the writer acquires .writer by exclusive mkdir,

@@ -1,0 +1,83 @@
+name: bounded-worldbuilding-r016
+on:
+  push:
+    branches: ['rdte/wbp-r016-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [model, browser, journal, actor, acceptance]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.22.12'
+          cache: false
+      - name: Assemble offline workbench
+        run: |
+          mkdir out
+          go run ./cmd/dossier-history fixtures/integrated-timely.json > out/histories.json
+          go run ./cmd/workbench-cases > out/cases.json
+          cp workbench/atlas.json fixtures/integrated-timely.json out/
+          python3 tools/sites14.py out
+          python3 tools/population15.py out
+          CGO_ENABLED=0 go build -trimpath -buildvcs=false -o out/workbench-journal ./cmd/workbench-journal
+          python3 workbench/build.py out
+          sha256sum out/WorldBuilding-R016.html
+      - if: matrix.lane == 'acceptance'
+        run: |
+          node tools/test_resources16.cjs
+          node tools/test_migration16.cjs
+          node tools/accept16.cjs out > out/acceptance.txt
+          cat out/acceptance.txt
+          node tools/season16.cjs Niv-3 0 100 > out/season.json
+      - if: matrix.lane == 'model'
+        run: |
+          python3 tools/check_cases.py out
+          python3 tools/test_sites14.py out
+          python3 tools/test_population15.py out
+          go test ./...
+          go vet ./...
+      - if: matrix.lane == 'browser'
+        run: |
+          npm install --prefix /tmp/r016 --no-save playwright@1.52.0
+          /tmp/r016/node_modules/.bin/playwright install --with-deps chromium
+          NODE_PATH=/tmp/r016/node_modules node workbench/test.cjs
+          python3 tools/bridge14.py out
+          NODE_PATH=/tmp/r016/node_modules node workbench/restart.cjs
+      - if: matrix.lane == 'journal'
+        run: |
+          python3 tools/test_journal14.py out
+          go test -race ./internal/workbench/...
+      - if: matrix.lane == 'actor'
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.23.12'
+          cache: false
+      - if: matrix.lane == 'actor'
+        run: |
+          cd actors14
+          export GOTOOLCHAIN=local GOWORK=off
+          go mod download github.com/modelcontextprotocol/go-sdk@v1.0.0
+          go mod download all
+          go mod verify
+          git diff --exit-code -- go.mod go.sum
+          cp go.sum ../out/actors14.sum
+          go build -mod=readonly -o ../out/worldbuilding-mcp .
+          cd ../out
+          timeout 30 ./worldbuilding-mcp -smoke
+          timeout 30 python3 ../check_stdio.py .
+          timeout 30 python3 ../tools/install15.py .
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: R016-${{ matrix.lane }}
+          path: out
+          retention-days: 7
+

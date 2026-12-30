@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const p=await browser.newPage({offline:true,viewport:{width,height:900}}),errors=[];
   p.setDefaultTimeout(5000);
   p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(!r.url().startsWith('file:'))errors.push(r.url())});
-  await p.goto(pathToFileURL('out/WorldBuilding-R015.html').href);
+  await p.goto(pathToFileURL('out/WorldBuilding-R016.html').href);
   await p.locator('#a13chart').evaluate(async c=>{
    const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    c.style.width='32px';await frame();
@@ -17,9 +17,28 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const first=await p.inputValue('#a13site');
   await p.screenshot({path:'out/width-'+width+'.png',fullPage:true});
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.selectOption('#a13site','Niv-2');
+  await p.selectOption('#route','0');await p.selectOption('#beds','3');
+  await p.locator('#cursor').fill('19');
+  assert.match(await p.textContent('#host16'),/2 of 3 beds/);
+  assert.match(await p.textContent('#move16'),/refused.*unmet demand/);
+  await p.locator('#colony').screenshot({path:'out/dry-host-'+width+'.png'});
   await p.selectOption('#a13site','Niv-3');
   await p.locator('#damage').fill('100');await p.selectOption('#route','0');
   assert.equal(await p.inputValue('#route'),'0');
+  await p.locator('#cursor').fill('23');
+  assert.match(await p.textContent('#move16'),/refused/);
+  assert.match(await p.textContent('#host16'),/0 L/);
+  const waitSeason=p.waitForEvent('download');await p.click('#download16');
+  const actual=JSON.parse(fs.readFileSync(await (await waitSeason).path()));
+  const expected=JSON.parse(require('node:child_process').execFileSync(process.execPath,['tools/season16.cjs','Niv-3','0','100']));
+  assert.deepEqual(actual,expected);
+  fs.writeFileSync('out/season.json',JSON.stringify(actual));
+  await p.locator('#cursor').fill('28');
+  assert.match(await p.textContent('#res16'),/4 home/);
+  await p.selectOption('#beds','0');await p.locator('#cursor').fill('21');
+  assert.match(await p.textContent('#res16'),/4 home/);
+  await p.selectOption('#beds','2');await p.locator('#cursor').fill('23');
   await p.selectOption('#route','1');assert.equal(await p.inputValue('#route'),'1');
   await p.locator('#days button').last().click();assert(Number(await p.textContent('#count-colony'))<4);
   const population=async()=>Promise.all(['colony','transit','refuge'].map(async k=>Number(await p.textContent('#count-'+k))));

@@ -12,15 +12,15 @@ window.selectSettlement=(r,t)=>window.initialSite=[r,t];
 <div class="wrap layout"><div>@@ATLAS@@</div>
 <section id="colony"><small>COLONY SCENARIO</small><h2 id="site"></h2>
 <div id="active">
-<p id="origin"></p><small>Five fictional days. Power and water shortages can send residents to refuge and halt workshop production. The scripted reference remains separate.</small>
+<p id="origin"></p><small>Compare a finite host with the five-day reference. Both begin from the same founding stocks.</small>
 <hr><label for="damage">Initial damage <output id="value"></output></label>
 <input id="damage" type="range" min="0" max="100" value="60">
 <div class="line"><button id="reset">Reset to 60</button><small>Change the shock to compare outcomes.</small></div>
-<h3>Damage after repairs</h3><div id="days" class="days"></div>
+<h3>Reference days · damage after repairs</h3><div id="days" class="days"></div>
 <p id="delta" aria-live="polite"></p>
 <div style="background:#102b3c;padding:14px;border-radius:12px;margin:12px 0">
 <strong class="mint" id="environment"></strong><p><label for="route">Fictional water route · round trip</label></p>
-<select id="route"></select><p id="balance"></p><small id="loss"></small>
+<select id="route"></select>@@SEASON@@<h3>Five-day reference · external refuge</h3><p id="balance"></p><small id="loss"></small>
 <h3 id="policy"></h3><div id="story"></div>
 <details><summary>How the council changed</summary><ol id="policyLog"></ol><small>Story rule only. A shortfall starts a watch. Two in a row activate emergency rule. Two days of full supply restore the charter. No impact on the original Atlas ledger.</small></details>
 </div><details><summary>Scripted reference only · original stocks and residents</summary><div id="people"></div><p id="stock"></p></details>
@@ -45,9 +45,10 @@ let current=null,notes=[];
 function make(tag,body){let el=document.createElement(tag);el.textContent=body;return el}
 function state(){return states.get(current.id)}
 function list(id,d){let group=document.createElement('div');group.append(make('strong',id+' · '+d.society.stage));for(const e of d.society.events||[])group.append(make('div',e.kind.toLowerCase().replaceAll('_',' ')+' · '+e.before+' → '+e.after));if(!d.society.events?.length)group.append(make('div','No event recorded'));return group}
+@@SIM@@
 @@SITE@@
 function draw(){
- utilities();
+ utilities();showSeason();
  const {i,n}=state(),days=wb.cases[n].days,d=days[i],s=d.society.state,b=base.days[i].society.state;
  $('damage').value=n;put('value',n+' / 100');$('days').replaceChildren();
  days.forEach((v,j)=>{let btn=make('button','Day '+v.day);btn.append(make('strong',v.society.state.damage));btn.setAttribute('aria-pressed',j===i);btn.onclick=()=>{state().i=j;draw();$('days').children[j].focus()};$('days').append(btn)});

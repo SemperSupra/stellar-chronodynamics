@@ -132,4 +132,6 @@ if __name__=='__main__':
     print('ATLAS',len(systems),counts,data['ledger_sha256'])
     print('STARS64',base64.b64encode(zlib.compress(json.dumps(systems).encode())).decode())
     assert counts['SETTLE']>=3 and counts['DISCOVER'] and counts['CONTACT']
-    if Path(__file__).with_name('view.html').exists(): render(data,out)
+    from extend import extend
+    render(extend(data),out)
+

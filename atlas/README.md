@@ -7,3 +7,15 @@ NASA PSCompPars supplies nominal positions, motions, luminosity, age and orbit. 
 Three prescribed waves use different speeds, maturation lags and preferred fluxes. The observer clock is years from now. Each settlement dispatches at most one expedition after maturation. A moving target must be intercepted and the outpost must mature before the scripted end. Each pair of contemporaneous settlements from different cultures can exchange one immediate round-trip signal. Last broadcast is a scenario cutoff, not proof of extinction.
 
 Following the World Systems R31 distinction between ledger and observation, registration cites a founding event. The civic law, disputed testimony and oral tradition are separate fictional author claims. Local copies cite their parent edition. Discovery requires a later foundation at the site after the earlier wave ends and within 150 kyr of inscription. A partial gloss cites the original write event. Discovery triggers a local preservation amendment. No inference of legal compliance, true translation or actual historical contact. R31 conceptual alignment only, no native engine import.
+
+
+## Four independent research layers
+
+Check out SemperSupra/oxce-world-systems at fcf7a0cf6b7bc263fbee812d672b87e3fc5c244f under world/ or set R31_DIR to its rdte/world-systems/r31 directory. Run python3 -m unittest discover -s atlas, then python3 atlas/replay.py for the fixed 32-star offline edition (stellar-chronodynamics run 52687337706, STARS64, PSCompPars snapshot SHA256 58a880f9a97feccf15e194cacbf9332cc61edeb83aae1740f772a6486c89eb2e). python3 atlas/build.py instead fetches the expanded catalog if evidence/astrometry.csv is absent. Use a fresh directory for new schema. These are separate editions. Never impute absent measurements.
+
+- Stellar reference: BHAC15 1 solar mass excerpt and interpolated points with a test orbit. Credit Soucasse and Nicholls (2025), https://doi.org/10.5281/zenodo.15729114 under https://creativecommons.org/licenses/by/4.0/ . See science.py for changes and live validation. No matched host histories. GJ 436 b mixed-source fallback from Table 1 at https://arxiv.org/abs/1907.05906 only when mass, eccentricity and period are all absent. The snapshot has no usable orbital supplement for other stars. Conditional Kepler samples are synthetic in phase.
+- Alternative societies: resource accounting on isolated sites. This branch does not rewrite the authored expansion ledger or run R018 relief logistics.
+- Native R31: use its immutable ledger, observation, assertion and archive APIs. Preserve signed years with positive storage ticks. Recoveries depend on original deposits.
+- Law: one municipal charter per site founding. Discoveries trigger synthetic petition, judgment, amendment and sunset. Local rulings do not automatically bind other settlements. Replay law.as_of for surviving clauses. The separate law journal retains provenance but later decrees have not been transmitted as discoverable inscriptions.
+
+Research desk follows year and site filters. It is an author tool even while viewing visitor excerpts.

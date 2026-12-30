@@ -26,3 +26,4 @@ class Atlas(unittest.TestCase):
             self.assertEqual(prior[r['write_event']]['copy_sha256'],build.seal(r['text']))
             for ref in r['references']:
                 self.assertEqual(prior[ref]['type'],'DISCOVER')
+

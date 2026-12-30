@@ -25,6 +25,12 @@
 <div class="thin pad" id="library"><h2>Written archive</h2><div class="tools"><button id="author" aria-pressed="true">Originals</button><button id="visitor" aria-pressed="false">Recovered readings</button></div><small id="note"></small><select id="record" aria-label="Choose a document"></select><article id="copy"></article></div>
 </aside>
 </main>
+<section class="box pad" style="margin:18px 0">
+<div class="row"><h2>Research desk</h2><select id="layer" aria-label="Research layer">
+<option value="law">Constitutions &amp; cases</option><option value="knowledge">R31 archive</option><option value="lifecycle">Independent societies</option><option value="science">Stellar &amp; orbital controls</option></select></div>
+<p id="context" style="margin:10px 0;color:#91c9c4"></p>
+<div id="research" style="max-height:360px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));gap:12px"></div>
+</section>
 <footer><details><summary>Map controls and assumptions</summary><p>Drag to rotate. Shift-drag or use the arrow keys to pan. Click a star or select its name to inspect it. Dashed paths connect historical launch sites to their targets at the displayed epoch. They are not spacecraft trajectories. Rings mark systems with writing. Stellar positions use linear velocities. The synthetic luminosity trend is +8% per billion years relative to present. Flux uses a fixed orbit. The map and chronicle follow an omniscient observer. Originals show author claims. Recovered readings show only the surviving evidence reported by visitors. Every civilization and text is fictional.</p></details></footer>
 <script>
 "use strict";
@@ -92,7 +98,42 @@ function archive(){
  sel.hidden=!docs.length;
  $('note').textContent=docs.length?(reading?'Visitor evidence through this date.':'Author claims, including disputed accounts.'):(reading?'No discoveries recorded here yet.':'No writing recorded here yet.');documentView()
 }
+function research(){
+ const panel=$('research'),mode=$('layer').value;
+ panel.replaceChildren();
+ function card(h,t,m){
+  let b=add(panel,'article',''); b.style='padding:14px;background:#0d1d2b;border:1px solid #264151;border-radius:8px;overflow-wrap:anywhere';
+  add(b,'small',h);add(b,'h3',t);add(b,'p',m);
+ }
+ const past=r=>r.year<=epoch()&&here(r);
+ const describe=t=>$('context').textContent=t;
+ if(mode==='law'){
+  let entries=D.law.entries.filter(past);
+  describe('Author archive · '+entries.length+' acts through this year. Each jurisdiction has its own charter. Repealing a seal leaves the charter intact.');
+  for(let r of entries.reverse())card(when(r.year)+' · '+r.scope+' / '+r.site,r.act+' · '+r.clause,r.text);
+ }else if(mode==='knowledge'){
+  let entries=D.knowledge.entries.filter(r=>r.year<=epoch()&&(!$('scope').value||r.observer.endsWith('@'+selected())));
+  describe('Native R31 · '+entries.length+' archived observations. A reading inherits the original document lineage.');
+  for(let r of entries.reverse())card(when(r.year)+' · '+r.observer,r.status+' / '+r.record_id,r.claim.gloss||'Deposit witnessed. Contents unverified.');
+ }else if(mode==='lifecycle'){
+  let entries=D.lifecycle.events.filter(past);
+  describe('Alternative simulation · '+entries.length+' transitions. Isolated societies with resource limits, independent of the three scripted expansion waves.');
+  for(let r of entries.reverse())card(when(r.year)+' · '+r.civ,r.type+' / reserve '+r.reserve,r.text);
+ }else{
+  let f=D.science,s=f.stars[selected()];
+  describe('Selected planet and a separate young solar-mass reference. No catalog star has a matched evolution track. Ages below are model ages independent of the map clock.');
+  if(s?.supplement)card('Mixed sources · GJ 436 b','Table 1 · arXiv 1907.05906','NASA orbit and luminosity. Period mismatch '+(100*s.period_residual).toFixed(2)+'%.');
+  if(s)card(selected(),s.planet+' · '+s.status,s.reason||s.orbit_samples.length+' Kepler samples per orbit, periapsis at synthetic time zero.');
+  if(s?.orbit_samples?.length)card('Idealized orbital history','Flux in Earth units',s.orbit_samples.map(r=>r.flux_earth.toFixed(2)).join(' → '));
+  for(let r of f.reference.samples)card('BHAC15 · '+r.mode,Math.round(r.age_years).toLocaleString('en')+' years',r.teff_k.toFixed(1)+' K · '+r.luminosity_solar.toFixed(4)+' solar luminosities');
+  card('Reference credit','Stellar tracks',f.reference.credit);
+ }
+ if(!panel.children.length)card('Archive','No entries at this epoch','Advance the date or select all systems.');
+ panel.scrollTop=0;
+}
+$('layer').onchange=research;
 function render(){
+ research();
  shown=events.filter(e=>e.year<=epoch());$('year').textContent=when(epoch());time.setAttribute('aria-valuetext',when(epoch()));
  const site=stars.find(s=>s.id===selected()),detail=$('detail');detail.replaceChildren();
  if(site){add(detail,'p','Position (ly)   '+xyz(site).map(fmt).join('  ·  '));add(detail,'small','Age '+(site.age==null?'unknown':(Number(site.age)+epoch()/1e9).toFixed(5)+' Gyr')+'   /   '+(site.planet||'')+'   /   Modeled flux '+(!site.orbit?'unknown':(site.lum*(1+.08*epoch()/1e9)/site.orbit**2).toPrecision(7)+' × Earth'))}
@@ -127,3 +168,4 @@ sky.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5){
 sky.onkeydown=e=>{let shift={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[e.key];if(shift){e.preventDefault();panX+=shift[0];panY+=shift[1];draw()}};
 window.addEventListener('resize',draw);if(events.length)$('site').value=events[0].site;render();
 </script></html>
+

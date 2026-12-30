@@ -20,7 +20,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
   assert.match(await p.textContent('#stage'),/myth/i);
   await p.locator('article button').last().click();
   assert.equal(await p.locator('#ledger details[open]').count(),1);
-  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,"Author evidence must fit viewport");
+  await p.locator('#lab summary').click();
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,"Transmission controls must fit viewport");
+  for(const a of [true,false])for(const b of [true,false]){
+   await p.locator('#oral').setChecked(a);await p.locator('#book').setChecked(b);
+   assert.equal((await p.textContent('#alternate')).includes('game survives'),a&&b)
+  }
+  await p.selectOption('#find','ticket');
+  assert.match(await p.textContent('#alternate'),/arrivals tray/);
+  assert.match(await p.textContent('#alternate'),/no surviving path/);
+  await p.click('#resetlab');assert.match(await p.textContent('#alternate'),/game survives/);
   assert.deepEqual(errors,[]);await p.close();console.log('PASS offline lore, all five eras, parent and simulation link',width)
  }}finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exit(1)});

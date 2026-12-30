@@ -17,6 +17,8 @@ small,.tag{font:650 11px/1.5 system-ui;letter-spacing:.14em;text-transform:upper
 #hero{background:#102932;position:relative;overflow:hidden;color:#fff3db}#hero svg{display:block;width:100%;height:clamp(210px,25vw,335px);object-fit:cover}h1,h2,h3,blockquote{font-family:Georgia,serif;font-weight:400}h1{font-size:clamp(38px,5vw,68px);line-height:1.04;letter-spacing:-.03em;margin:10px 0 15px}h2{font-size:clamp(27px,3vw,40px);margin:8px 0;line-height:1.2}h3{font-size:24px;line-height:1.12;margin:6px 0}p{margin:7px 0 13px}.caption{position:absolute;bottom:15px;left:5%;color:#e5c7a6}.deck{max-width:70ch;font-size:17px;color:#465b5b}
 nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:24px 0}nav button{padding:10px 2px;font-size:13px}nav b{display:block;font:normal 22px Georgia}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin:18px 0}article{background:#fffaf0;border:1px solid #dcd1bc;border-top:3px solid #ad603d;padding:22px;border-radius:3px}article:nth-child(even){border-top-color:#427273}blockquote{font-size:clamp(21px,2vw,26px);line-height:1.44;margin:22px 0 16px;white-space:pre-line}details{border-top:1px solid #ccbea6;padding:12px 0}summary{cursor:pointer;color:#285d5c;font-weight:600}.role{overflow-wrap:anywhere}.role,footer{color:#586766;font-size:14px}#source{padding:18px;background:#e2ebe6;margin-top:18px;border-radius:6px}code{overflow-wrap:anywhere;font-size:12px}.change{font-size:15px;color:#78442b}.jump{font-size:14px;padding:6px;margin:3px}footer{border-top:1px solid #c8bda8}#intro{max-width:73ch}#back:disabled,#next:disabled{opacity:.35}#era{scroll-margin:20px}
 @media(max-width:600px){header button{font-size:13px;padding:9px}#hero svg{height:170px}nav b{font-size:17px}nav button{font-size:11px}article{padding:17px}.caption{font-size:9px}header{padding:14px 4%}}
+#lab{background:#183c3f;color:#fff4db;padding:18px;border-radius:8px;margin:18px 0}#lab summary,#lab small{color:#f6cb90}#lab label{display:block;padding:7px 0}#lab input{width:18px;height:18px;vertical-align:middle;accent-color:#e4b571}#lab select{max-width:100%;font:inherit;padding:5px;border-radius:5px}#lab button:hover{border-color:white}#lab blockquote{font-size:20px}#lab .result{padding:10px 0;border-top:1px solid #68817b}#lab p{max-width:70ch}#lab button{font-size:14px}
+main,footer,#source,article,button,summary,p,code,details{overflow-wrap:anywhere;min-width:0}button{max-width:100%}.jump{max-width:calc(100% - 6px)}
 </style>
 <header><small>WorldBuilding　/　Orra</small><button id="mode" aria-pressed="false">Show author evidence</button></header>
 <div id="hero"><svg viewBox="0 0 1400 330" preserveAspectRatio="xMidYMid slice" role="img" aria-label="An imagined relief convoy crossing a valley beneath a setting sun">
@@ -37,6 +39,13 @@ nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:24
 <nav id="tabs" aria-label="Years since the shipment"></nav>
 <section id="era" aria-live="polite"><small id="stage"></small><h2 id="eraTitle"></h2><p id="intro"></p><div id="cards"></div></section>
 <div class="bar"><button id="back">← Earlier</button><button id="next">Later →</button></div>
+<details id="lab"><summary>Try a different history · what survives?</summary>
+<p>Keep the same shipment and the same three witnesses. Change which traditions pass between generations. This experiment runs alongside the original story above.</p>
+<label><input id="oral" type="checkbox" checked> The keeper’s song is taught to children</label>
+<label><input id="book" type="checkbox" checked> The joiner’s family keeps the hinge book</label>
+<label>Later discovery <select id="find"><option value="">No records found</option><option value="ticket">The clerk’s testimony</option><option value="gauge">The keeper’s account</option><option value="tap">The carpenter’s account</option></select></label>
+<label>Year of discovery <select id="found"><option>100</option><option>300</option><option selected>800</option></select></label>
+<div id="alternate" aria-live="polite"></div><button id="resetlab">Restore both traditions</button></details>
 <section id="source" hidden><h2>Simulation record</h2><p>The event values below come from the simulated ledgers. Every speaker, motive and retelling is invented. Later versions never alter these values.</p><div id="ledger"></div></section>
 </main><footer>R019 · An oral-history experiment. The dates mark fictional retellings. They are not a forecast of the rate at which communities forget.</footer>
 <script id="data" type="application/json">@@DATA@@</script>
@@ -64,6 +73,27 @@ function draw(){
  }));
  $('back').disabled=ix===0;$('next').disabled=ix===d.eras.length-1;$('source').hidden=!author
 }
+function experiment(){
+ const available=new Set(),target=$('alternate');target.replaceChildren();
+ const found=$('find').value,year=Number($('found').value);
+ for(const era of d.eras){
+  const keep=era.accounts.filter(a=>a.parents.every(id=>available.has(id))&&(a.id!=='song'||$('oral').checked)&&(a.id!=='margin'||$('book').checked));
+  keep.forEach(a=>available.add(a.id));
+  const row=mk('div','','result');
+  row.append(mk('small',era.year?'Year '+era.year:'First witnesses'),mk('p',keep.length?keep.map(a=>a.title).join(' · '):'No account passes through the surviving traditions.'));
+  if(era.year===300&&keep.length===0&&($('book').checked||$('oral').checked))row.append(mk('p','The well story needs both the water song and the story of a traveler. Its two strands never meet.'));
+  if(found&&era.year===year){
+   const a=all.get(found)[0];
+   row.append(mk('small','Recovered separately · '+people.get(a.speaker).name),mk('blockquote',a.text),mk('p','The discovery restores one person’s testimony. Its errors survive too. It cannot retroactively create missing tellings.'));
+  }
+  target.append(row)
+ }
+ const survived=available.has('stones');
+ target.append(mk('p',survived?'The six-stone game survives through the festival story.':'The six-stone game has no surviving path in this model.'));
+ if(found)target.append(mk('p','At year 800 a separate written version is also available. Compare its claims with the author evidence.'));
+}
+for(const id of ['book','oral','find','found'])$(id).onchange=experiment;
+$('resetlab').onclick=()=>{$('oral').checked=$('book').checked=true;$('find').value='';$('found').value='800';experiment()};experiment();
 $('ledger').replaceChildren(...d.events.map(e=>{const b=mk('details','');b.id='ev-'+e.id;b.append(mk('summary','Day '+e.day+' · '+e.place+' · '+e.title));for(const f of e.facts)b.append(mk('div',f.pointer+' = '+JSON.stringify(f.value),'role'));return b}));
 $('ledger').append(mk('p','Replay · '+JSON.stringify(d.query)),mk('code','Projection SHA-256 · '+d.projection_sha256));
 $('back').onclick=()=>go(ix-1,true);$('next').onclick=()=>go(ix+1,true);$('mode').onclick=()=>{author=!author;draw()};draw()

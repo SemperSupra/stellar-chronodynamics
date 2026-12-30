@@ -1,21 +1,22 @@
 <section id="relief" style="border:1px solid #34706e;border-radius:14px;background:#0a1e2b;padding:16px;margin:12px 0">
-<small>SHARED RELIEF · 60 DAYS</small><h3>Who gets the next bed?</h3>
-<p>Two groups of four share one station. Both use the selected route and initial damage. Travel takes one night. Each contested award passes priority to the other group.</p>
+<small>SHARED RELIEF · 60 DAYS</small><h3>Who benefits from relief?</h3>
+<p>Two groups of four share a station with two permanent residents. Both use the selected route and initial damage. Travel takes one night. Each contested award passes priority to the other group.</p>
 <label>Second settlement <select id="peer17"></select></label>
-<div class="line"><label>Starting beds <select id="base17"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label><label>Open one more on day <select id="day17"></select></label></div>
-<label>Inspect day <output id="now17"></output><input id="seek17" type="range" min="10" max="69"></label>
+<div class="line"><label>Starting beds <select id="base17"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label><label>Intervention <select id="aid18"><option value="water">Dispatch 24 L of water</option><option value="power">Dispatch a 24 kWh battery</option><option value="bed">Open one guest bed</option></select></label><label>Effective day <select id="day17"></select></label></div>
+<div id="metrics18"></div><label>Inspect day <output id="now17"></output><input id="seek17" type="range" min="10" max="69"></label>
 <div id="time17" style="display:flex;gap:1px;height:12px" aria-hidden="true"></div>
 <small><span class="mint">Teal · admitted</span>　<span style="color:#ffbc83">Amber · request refused</span></small>
 <div class="line"><button id="contest17">Next competing requests</button><button id="change17">Go to change</button></div>
-<div aria-live="polite"><strong class="mint" id="host17"></strong><div id="rows17"></div><p id="effect17"></p></div>
-<details><summary>Allocation rules and assumptions</summary><p>Each origin may request one bed after two shortage days. Return trips free beds before allocation. Each incoming guest needs a place and a reservation of 6 L and 2 kWh. First priority starts in register order. Power and deliveries stop on days 18–23. This is a fictional shared station, independent of Atlas chronology.</p></details>
+<div aria-live="polite"><strong class="mint" id="host17"></strong><p id="cargo18"></p><div id="rows17"></div><p id="effect17"></p></div>
+<details><summary>Allocation rules and assumptions</summary><p>Each origin may request one bed after two shortage days. Return trips free beds before allocation. Each incoming guest needs a place and a reservation of 6 L and 2 kWh. First priority starts in register order. Local power generation and hauling stop on days 18–23. A shipment consumes two of eight fuel units and arrives next morning. A passenger trip uses one. Freight gets first claim, then returns, then evacuations. A new guest bed opens immediately. This is a fictional shared station, independent of Atlas chronology.</p></details>
+<details><summary>How to read the measures</summary><p>Exposure counts each person at a site with unmet water or power demand once per day before departures. It does not measure individual rations. Nights away include travel. Recovery requires seven fully supplied days with everyone home after the outage and no later relapse through day 69.</p></details>
 <h3>Corrective guidance</h3>
-<p>Preview one additional bed from the chosen day. Save the proposal, then apply or reverse it locally. Other experiments stay unchanged.</p>
-<label>Reason<textarea id="why17" rows="2" maxlength="500" placeholder="Why should the station expand?"></textarea></label>
-<div class="line"><button id="preview17">Preview extra bed</button><button id="original17">Show baseline</button><button id="save17">Save proposal</button></div>
+<p>Preview the selected intervention. Save the proposal, then apply or reverse it locally. Other experiments stay unchanged.</p>
+<label>Reason<textarea id="why17" rows="2" maxlength="500" placeholder="What should change and why?"></textarea></label>
+<div class="line"><button id="preview17">Preview change</button><button id="original17">Show baseline</button><button id="save17">Save proposal</button></div>
 <div class="line"><button id="apply17">Apply locally</button><button id="undo17">Reverse</button><button id="recall17">Recall latest</button></div>
 <div id="status17" role="status" style="color:#ffce94"></div>
 <details><summary>Decision history</summary><button id="archive17">Export decision log</button><ol id="audit17"></ol></details>
 <div class="line"><button id="export17">Export proposal</button><button id="read17">Import for review</button><input id="file17" type="file" accept=".json" hidden><button id="json17">Export displayed run</button></div>
-<small>One active decision at a time. Up to 300 entries per model. Local history depends on browser profile and file location. Import loads a preview only. Export proposal for a portable copy.</small>
+<small>One active decision at a time. Same-profile edits use a browser lock. A stale tab must reload. Up to 300 entries per model. Local history depends on browser profile and file location. Import loads a preview only. Export proposal for a portable copy.</small>
 </section>

@@ -1,0 +1,70 @@
+name: bounded-worldbuilding-r012
+on:
+  push:
+    branches: ['rdte/wbp-r012-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.22.12'
+          cache: false
+      - name: Process recovery
+        run: |
+          go test -v -count=1 ./internal/workbench/journal
+          go test -race ./...
+          go vet ./...
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.22.12'
+          cache: false
+      - name: Two clean source exports and separate Go caches
+        run: |
+          set -eu
+          for n in a b; do
+            d=$(mktemp -d)
+            git archive HEAD | tar -xf - -C "$d"
+            (
+              cd "$d"
+              export CGO_ENABLED=0 GOCACHE="$d/cache" GOPROXY=off
+              mkdir out
+              for cmd in worldbuilding worldbuilding-serve worldbuilding-feedback; do
+                go build -trimpath -buildvcs=false -o out/$cmd ./cmd/$cmd
+              done
+              cp fixtures/integrated-timely.json docs/R012.md out/
+              go run ./cmd/dossier-history fixtures/integrated-timely.json > out/histories.json
+              echo '85097aed97618bf5d2277720d614682649448a2e7ed42ddd05b1ba93acb87589  out/histories.json' | sha256sum -c
+              python3 tools/review_queue.py out
+              out/worldbuilding inspect -history out/histories.json > out/inspect.json
+              python3 tools/build_review_desk.py out/review-input.json out/review.html
+              python3 tools/build_studio.py out
+              go run ./cmd/preview-fixture out/candidate.json > out/preview.json
+              python3 tools/add_preview.py out
+              (cd out && sha256sum * >SHA256SUMS)
+              tar --sort=name --mtime=@0 --owner=0 --group=0 -czf "$GITHUB_WORKSPACE/$n.tar.gz" -C out .
+            )
+          done
+          cmp a.tar.gz b.tar.gz
+          mv a.tar.gz WorldBuilding-R012-linux-amd64.tar.gz
+          sha256sum WorldBuilding-R012-linux-amd64.tar.gz
+          cold=$(mktemp -d)
+          tar xzf WorldBuilding-R012-linux-amd64.tar.gz -C "$cold"
+          python3 tools/test_feedback.py "$cold/worldbuilding-feedback"
+          python3 tools/test_http.py "$cold"
+          (cd "$cold" && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: WorldBuilding-R012
+          path: WorldBuilding-R012-linux-amd64.tar.gz
+          retention-days: 7

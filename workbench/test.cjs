@@ -1,0 +1,35 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),{pathToFileURL}=require('url');
+(async()=>{
+ const browser=await chromium.launch();
+ try{for(const width of [390,1280]){
+  const p=await browser.newPage({offline:true,viewport:{width,height:900}}),errors=[];
+  p.setDefaultTimeout(5000);
+  p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(!r.url().startsWith('file:'))errors.push(r.url())});
+  await p.goto(pathToFileURL('out/WorldBuilding-R013.html').href);
+  assert.deepEqual(errors,[]);
+  const ids=await p.locator('#a13site option').evaluateAll(a=>a.map(x=>x.value));
+  assert.equal(ids.length,34);
+  const first=await p.inputValue('#a13site');
+  await p.screenshot({path:'out/width-'+width+'.png',fullPage:true});
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.locator('#damage').fill('80');
+  await p.locator('#days button').last().click();assert.match(await p.textContent('#delta'),/20 damage/);
+  await p.fill('#reason','ก fictional <em>note</em>');await p.click('#save');await p.click('#save');
+  assert.equal(await p.locator('#notes li').count(),1);
+  const pending=p.waitForEvent('download');await p.click('#export');const file=await (await pending).path();
+  const data=JSON.parse(fs.readFileSync(file));assert.equal(data.notes[0].id,first);
+  for(const id of ids){
+   await p.selectOption('#a13site',id);
+   assert.equal(await p.inputValue('#damage'),id===first?'80':'60');
+   assert(await p.evaluate(id=>document.querySelector('#trace').textContent.includes(atlas.records.find(r=>r.id===id).source_event),id))
+  }
+  await p.locator('#a13time').fill('-100000');assert(await p.isHidden('#active'));
+  await p.reload();await p.setInputFiles('#upload',file);
+  await p.waitForSelector('#notes li');assert.equal(await p.locator('#notes em').count(),0);
+  data.notes[0].founding='wrong';
+  await p.setInputFiles('#upload',{name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await p.waitForFunction(()=>document.querySelector('#msg').textContent.includes('unchanged'));
+  assert.equal(await p.locator('#notes li').count(),1);
+  assert.deepEqual(errors,[]);console.log('PASS offline',width,'all 34 settlements, scoped preview, notes round-trip, stale refusal');await p.close();
+ }}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exit(1)});

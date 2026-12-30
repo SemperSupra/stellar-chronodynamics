@@ -1,0 +1,121 @@
+<style>
+#a13{container-type:inline-size;color:#e5f0fa;background:#0a1626;border:1px solid #294158;border-radius:16px;overflow:hidden;font:15px/1.5 system-ui,sans-serif}
+#a13 *{box-sizing:border-box;min-width:0}
+#a13 .a13row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#a13 .a13grid{display:grid;grid-template-columns:1.55fr 1fr}
+#a13 .a13pad{padding:16px}
+#a13 select,#a13 button{font:inherit;font-size:14px;color:#dfedf7;background:#132840;border:1px solid #39536c;padding:9px 12px;border-radius:8px;cursor:pointer;max-width:100%}
+#a13 button[aria-pressed=true],#a13 button:hover{background:#154245;color:#86ffea;border-color:#62e2ce}
+#a13 :focus-visible{outline:2px solid #62e2ce;outline-offset:2px}
+#a13chart{display:block;width:100%;height:clamp(290px,44cqw,450px);cursor:crosshair;background:#06111f}
+#a13 small,#a13 label{font-size:13px;color:#b1c7d9}
+#a13 strong{color:#62e2ce}
+#a13 h3{margin:0 0 6px;font-size:21px;color:#f2f7fc}
+#a13time{width:100%;accent-color:#62e2ce;margin:9px 0;height:22px}
+#a13 .a13list{overflow:auto;max-height:210px;overflow-wrap:anywhere;scrollbar-color:#45617b #0a1626;font-size:14px}
+#a13 .a13list p{padding:9px 0;margin:0;border-bottom:1px solid #243b52}
+#a13 .a13list b{display:block;color:#a6c8e3;font-size:13px}
+#a13 .a13legend{justify-content:space-between;padding:8px 16px;font-size:13px}
+@container(max-width:740px){#a13 .a13grid{grid-template-columns:1fr}}
+</style>
+<section id="a13" aria-label="Settlement atlas">
+<div class="a13grid">
+<div>
+<canvas id="a13chart" role="img" aria-label="Projected catalog positions and fictional expedition paths. Use the settlement menu to select a colony."></canvas>
+<div class="a13row a13legend"><span id="a13legend"></span><small>Projected routes · fictional</small></div>
+<div class="a13pad">
+<div class="a13row"><label for="a13time">Epoch</label><strong id="a13year"></strong><button type="button" id="a13now" style="margin-left:auto">Present</button></div>
+<input type="range" id="a13time" step="1">
+<div class="a13row" style="justify-content:space-between"><button type="button" id="a13prev">← Earlier event</button><button type="button" id="a13next">Later event →</button></div>
+</div>
+</div>
+<div class="a13pad">
+<label for="a13site">Settlement through this epoch</label>
+<select id="a13site" style="width:100%;margin:6px 0 12px"></select>
+<h3 id="a13title"></h3>
+<small id="a13planet"></small>
+<div class="a13row" style="margin-top:12px"><button type="button" id="a13author">Author</button><button type="button" id="a13visitor">Visitor</button></div>
+<div class="a13list" tabindex="0" aria-label="Historical evidence" id="a13copy"></div>
+<details style="margin-top:10px"><summary id="a13count">Settlement events</summary><div id="a13events" class="a13list" tabindex="0" aria-label="Settlement events"></div></details>
+</div>
+</div>
+</section>
+<script>
+(()=>{
+const D=window.atlas,$=s=>document.getElementById('a13'+s),t=$('time'),menu=$('site'),map=$('chart'),ctx=map.getContext('2d');
+const when=y=>y===0?'Present':Math.abs(y).toLocaleString('en-US')+(y<0?' yr ago':' yr ahead');
+const color=c=>({Vey:'#ffc27d',Orra:'#62e2ce',Niv:'#baafff'})[c]||'#98aec5';
+const dates=[...new Set(D.events.map(e=>e.year))].sort((a,b)=>a-b);
+let current,visible,events,visitor=false,targets=[];
+t.min=D.start;t.max=D.end;t.value=D.end;
+for(const c of new Set(D.records.map(r=>r.civ))){const n=document.createElement('span');n.style.color=color(c);n.textContent='● '+c+'  ';$('legend').append(n)}
+function draw(){
+ const w=map.clientWidth,h=map.clientHeight;if(!w||!h)return;
+ const d=Math.min(2,devicePixelRatio||1);map.width=w*d;map.height=h*d;ctx.scale(d,d);
+ const cx=w/2,cy=h/2,coords=D.stars.map(s=>{const [x,y,z]=['x','y','z'].map(k=>s[k]+s['v'+k]*Number(t.value));return [s.id,.8*x+.6*y,.6*y*.8-.6*.6*x-.8*z]});
+ const scale=Math.min((cx-22)/Math.max(1,...coords.map(a=>Math.abs(a[1]))),(cy-27)/Math.max(1,...coords.map(a=>Math.abs(a[2]))));
+ const by=new Map(coords.map(([id,x,y])=>[id,[cx+x*scale,cy+y*scale]]));
+ function line(a,b){ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
+ function dot(x,y,r,fill){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill()}else ctx.stroke()}
+ const g=ctx.createRadialGradient(cx,cy,1,cx,cy,w*.7);g.addColorStop(0,'#12304a');g.addColorStop(1,'#050f1d');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#32516b80';ctx.lineWidth=.8;
+ const bar=5*scale;
+ for(let r=bar;r<Math.hypot(cx,cy);r+=bar)dot(cx,cy,r);
+ for(let i=0;i<6;i++){let x=Math.cos(i*Math.PI/6)*w,y=Math.sin(i*Math.PI/6)*h;line([cx-x,cy-y],[cx+x,cy+y])}
+ ctx.font='12px system-ui';ctx.fillStyle='#b4cfe5';ctx.fillText('5 ly',15,h-16);ctx.strokeStyle='#b4cfe5';line([15,h-10],[15+bar,h-10]);
+ for(const e of events.filter(e=>e.type==='LAUNCH')){
+  const hi=e.civ===current?.civ;ctx.lineWidth=hi?1.8:1;ctx.strokeStyle=color(e.civ)+(hi?'da':'68');ctx.setLineDash(hi?[]:[4,4]);line(by.get(e.site),by.get(e.target))
+ }
+ ctx.setLineDash([]);targets=[];
+ for(const [id,[x,y]] of by){
+  const rs=visible.filter(r=>r.site===id),r=rs.find(r=>current?.id===r.id)||rs.at(-1),c=color(r?.civ);
+  if(r){targets.push({x,y,rs,r});dot(x,y,10,c+'23')}
+  dot(x,y,r?4:2.5,c);
+  if(id===current?.site){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;dot(x,y,12)}
+ }
+ const boxes=[];
+ for(const {x,y,r} of targets.sort((a,b)=>Number(b.r===current)-Number(a.r===current))){
+  const len=ctx.measureText(r.site).width+10,left=x+len+14>w?x-len-14:x+14;
+  if(boxes.some(([u,v,z])=>Math.abs(v-y)<20&&left<u+z&&left+len>u))continue;
+  boxes.push([left,y,len]);ctx.fillStyle='#071525ed';ctx.fillRect(left,y-10,len,19);ctx.fillStyle=color(r.civ);ctx.fillText(r.site,left+5,y+4)
+ }
+}
+function item(root,title,value){
+ const p=document.createElement('p'),b=document.createElement('b');b.textContent=title;p.append(b,document.createTextNode(value));root.append(p)
+}
+function archive(){
+ $('author').setAttribute('aria-pressed',String(!visitor));$('visitor').setAttribute('aria-pressed',String(visitor));
+ const copy=$('copy');copy.replaceChildren();copy.scrollTop=0;
+ if(!current)return;
+ if(visitor){const finds=events.filter(e=>e.type==='DISCOVER'&&e.site===current.site&&e.civ===current.civ);for(const e of finds)item(copy,e.record_id+' · '+e.status,e.text);if(!finds.length)item(copy,'Visitor evidence','No discoveries at this settlement yet.')}
+ else for(const [k,v] of [['history','Recorded history'],['law','Civic law'],['lore','Oral tradition']])item(copy,v,current[k])
+}
+function render(id){
+ const y=Number(t.value);$('year').textContent=when(y);t.setAttribute('aria-valuetext',when(y));
+ visible=D.records.filter(r=>r.year<=y).sort((a,b)=>a.year-b.year);events=D.events.filter(e=>e.year<=y);
+ current=visible.find(r=>r.id===id)||visible.at(-1)||null;
+ menu.replaceChildren();menu.disabled=!current;
+ for(const r of visible)menu.add(new Option(r.site+' · '+r.civ+' · '+when(r.year),r.id));
+ if(current)menu.value=current.id;else menu.add(new Option('No settlements yet',''));
+ $('title').textContent=current?current.site+' · '+current.civ:'Before the first settlement';
+ const star=D.stars.find(s=>s.id===current?.site);
+ $('planet').textContent=current?'Catalog planet '+(star?.planet||'unknown')+' · Fictional founding '+when(current.year):'Advance to a later event to view settlements.';
+ const log=$('events');log.replaceChildren();log.scrollTop=0;
+ if(current)for(const e of events.filter(e=>e.civ===current.civ&&e.site===current.site))item(log,when(e.year)+' · '+e.type,e.text);
+ $('count').textContent='Settlement events ('+log.childElementCount+')';
+ archive();draw();window.selectSettlement(current,y)
+}
+map.onclick=e=>{
+ const b=map.getBoundingClientRect(),dist=p=>Math.hypot(e.clientX-b.left-p.x,e.clientY-b.top-p.y);
+ const p=targets.slice().sort((a,b)=>dist(a)-dist(b))[0];if(p&&dist(p)<15)render(p.rs[(p.rs.indexOf(current)+1)%p.rs.length].id)
+};
+menu.onchange=()=>render(menu.value);t.oninput=()=>render(menu.value);
+function go(y){t.value=y;render(menu.value)}
+$('now').onclick=()=>go(0);
+$('prev').onclick=()=>go([...dates].reverse().find(e=>e<Number(t.value))??D.start);
+$('next').onclick=()=>go(dates.find(e=>e>Number(t.value))??D.end);
+$('visitor').onclick=()=>{visitor=true;archive()};$('author').onclick=()=>{visitor=false;archive()};
+render(D.records.find(r=>r.site==='YZ Cet'&&r.civ==='Niv')?.id);
+new ResizeObserver(draw).observe(map);
+})();
+</script>

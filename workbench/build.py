@@ -1,4 +1,4 @@
-"""Build the portable, synthetic R014 workbench with exact Atlas input."""
+"""Build the portable, synthetic R015 workbench with exact Atlas input."""
 import hashlib,json,pathlib,sys
 root=pathlib.Path(__file__).parent
 d=pathlib.Path(sys.argv[1])
@@ -16,10 +16,24 @@ for r in atlas['records']:
  e=events[r['source_event']]
  assert e['type'] in ('ORIGIN','SETTLE') and all(e[k]==r[k] for k in ('site','year','civ'))
 from history14 import project
-sites=project(json.loads((d/'sites.json').read_bytes()))
+sites=json.loads((d/'sites.json').read_bytes())
+population=json.loads((d/'population.json').read_bytes())
+assert set(sites)==set(population)
+for k,site in sites.items():
+    for idx,route in enumerate(site['routes']):
+        for shock,run in route['scenarios'].items():
+            days=population[k][idx][shock]
+            assert len(days)==5
+            run.update(days=days,**{field:sum(row[field] for row in days) for field in ('shortage','unserved')})
+            for field in ('energy','water'):
+                run[field]=days[-1][field]
+        route['days']=route['scenarios']['60']['days']
+project(sites)
+fingerprint=hashlib.sha256(json.dumps(sites,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+(d/'model.txt').write_text(fingerprint+'\n')
 assert set(sites)=={r['id'] for r in atlas['records']}
 for r in atlas['records']:
  assert sites[r['id']]['founding']==r['source_event']
-payload=json.dumps(dict(sites=sites,atlas=atlas,steady=h[0],cases=cases),separators=(',',':'),ensure_ascii=True).replace('<',r'\u003c')
+payload=json.dumps(dict(model=fingerprint,sites=sites,atlas=atlas,steady=h[0],cases=cases),separators=(',',':'),ensure_ascii=True).replace('<',r'\u003c')
 page=(root/'shell.html').read_text().replace('@@ATLAS@@',(root/'atlas13.html').read_text()).replace('@@SITE@@',(root/'site14.js').read_text()).replace('@@PERSIST@@',(root/'persist14.js').read_text()).replace('@@DATA@@',payload)
-(d/'WorldBuilding-R014.html').write_text(page)
+(d/'WorldBuilding-R015.html').write_text(page)

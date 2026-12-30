@@ -6,8 +6,10 @@ with tempfile.TemporaryDirectory() as root:
  def call(*args):
   return json.loads(subprocess.check_output([d/'workbench-journal','-dir',root,'-register',n['id'],'-input',file,*args]))
  p=call()
+ assert p['model']==(d/'model.txt').read_text().strip() and n['route'] in (0,1)
  assert p['note']==n and call('-action','SHOW')==[]
  a=call('-action','APPROVE','-confirm',p['token'])
+ assert f"route={n['route']} model={p['model']}" in a['request']['reason']
  assert call('-action','SHOW')==[a] and a['active_sha256']==p['candidate_sha256']
  r=call('-action','RESTORE')
  b=call('-action','RESTORE','-confirm',r['token'])

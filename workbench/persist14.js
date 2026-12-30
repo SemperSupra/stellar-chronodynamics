@@ -1,5 +1,5 @@
-const key='wb14:'+atlas.ledger_sha256+':'+source;
-function envelope(){return {schema:'wb13',ledger:atlas.ledger_sha256,source,notes}}
+const key='wb15:'+wb.model+':'+atlas.ledger_sha256+':'+source;
+function envelope(){return {schema:'wb15',model:wb.model,ledger:atlas.ledger_sha256,source,notes}}
 $('keep').onclick=()=>{
  try{
   const prev=localStorage.getItem(key);

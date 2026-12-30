@@ -1,4 +1,4 @@
-"""Independent offline JSON-RPC client for the two synthetic inspection tools."""
+"""Independent offline JSON-RPC client for the synthetic author tools."""
 from pathlib import Path
 import json,subprocess,sys
 d=Path(sys.argv[1]).resolve()
@@ -18,7 +18,9 @@ try:
  print('negotiated',a['protocolVersion'])
  send(None,'notifications/initialized')
  b=send(2,'tools/list')
- assert {x['name'] for x in b['tools']}=={'list_settlements','inspect_site','inspect_colony'}
+ assert {x['name'] for x in b['tools']}=={'list_settlements','inspect_site','inspect_colony','inspect_relief'}
+ schema=next(x['inputSchema'] for x in b['tools'] if x['name']=='inspect_relief')
+ assert set(schema['required'])=={'id','peer','route','shock','beds','day','extra'}
  cat=send(3,'tools/call',name='list_settlements',arguments={})['structuredContent']
  sites=json.load(open(d/'sites.json'))
  assert len(cat['records'])==len(sites)==34
@@ -41,6 +43,21 @@ try:
   i+=1
  print('PASS 204 scoped colony projections and 2 refusals')
  print('PASS 34 sites exact and unknown rejected')
+ base=dict(id='Niv-3',peer='Niv-2',route=0,shock=100,beds=1,day=19,extra=1)
+ for q in (base,dict(base,extra=0),dict(base,route=1,shock=0,beds=0,day=10),
+           dict(base,id='Niv-2',peer='Niv-3',day=69,beds=3)):
+  raw=subprocess.check_output(['node',d/'tools/relief17.cjs',*map(str,q.values())],timeout=5,text=True)
+  ans=send(i,'tools/call',name='inspect_relief',arguments=q)['structuredContent']
+  assert ans['projection_json']==raw.strip()
+  value=json.loads(ans['projection_json'])
+  assert value['model']==model and value['query']==q
+  assert [r['day'] for r in value['days']]==list(range(10,70))
+  i+=1
+ for bad in (dict(id='missing'),dict(peer='missing'),dict(peer='Niv-3'),dict(route=2),
+             dict(shock=101),dict(beds=4),dict(day=9),dict(day=70),dict(extra=2)):
+  assert send(i,'tools/call',name='inspect_relief',arguments=dict(base,**bad))['isError']
+  i+=1
+ print('PASS 4 exact 60-day CLI/MCP relief projections and 9 refusals')
 finally:
  proc.stdin.close()
  assert proc.wait(timeout=5)==0

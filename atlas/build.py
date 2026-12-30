@@ -54,18 +54,32 @@ def simulate(stars):
             label='First register opened' if not parent else 'Settlement founded from '+parent
             witness=event(year,'ORIGIN' if not parent else 'SETTLE',civ,site,label,
                           local_flux=flux(s,year))
+            finds=[]
             for old in records:
                 if old['site']!=site or old['civ']==civ: continue
                 if CULTURES[old['civ']][1]<=year<old['year']+150000:
                     reading=recover(old,civ,year)
-                    event(year,'DISCOVER',civ,site,reading['text'],record_id=old['id'],
+                    find=event(year,'DISCOVER',civ,site,reading['text'],record_id=old['id'],
                           status=reading['status'],source=old['write_event'])
+                    finds.append((old['id'],find))
             r=make_record(civ,site,year,civ+'-'+str(len(occupied)))
             line=f'Year {year:+d} • {label} at {site}.'
-            r['text']=r['text'].replace(r['history'],line+' '+r['history'])
+            r['parent_copy']=records[-1]['id'] if parent else None
+            r['references']=[f for _,f in finds]
+            if finds:
+                copies=', '.join(i for i,_ in finds)
+                line+=f' Survey register: {len(finds)} earlier inscription(s), {copies}. Readings disputed.'
+                r['edition']=2
+                r['law']+=' §2. Preserve each earlier inscription in place. File conjectures separately from the copy.'
+                r['lore']={'Orra':'The first well was dug to cool the fires of strangers.',
+                           'Niv':'At the second bell the buried cities answer in different voices.'}.get(civ,r['lore'])
+            elif parent:
+                r['law']+=f' The {site} ward shall send a duplicate register to {parent}.'
             r['history']=line+' '+r['history']
+            r['text']='\n'.join((r['text'].splitlines()[0],r['law'],r['history'],r['lore']))
+            r['copy_sha256']=seal(r['text'])
             r['source_event']=witness
-            r['write_event']=event(year,'WRITE',civ,site,r['code']+' deposited',record_id=r['id'],source=witness)
+            r['write_event']=event(year,'WRITE',civ,site,r['code']+' deposited',record_id=r['id'],source=witness,copy_sha256=r['copy_sha256'])
             records.append(r)
             event(stop,'END',civ,site,'Last broadcast. Cause unknown.')
             depart=year+lag

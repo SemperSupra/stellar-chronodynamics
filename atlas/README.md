@@ -1,0 +1,9 @@
+# Atlas of fictional civilizations
+
+Run python3 -m unittest discover -s atlas then python3 atlas/build.py. Open evidence/Atlas.html offline. Reuse evidence/astrometry.csv for exact replay. The JSON file contains the ledger and author copies. The visitor display is a storytelling filter, not access control. HTML and JSON include all spoilers.
+
+NASA PSCompPars supplies nominal positions, motions, luminosity, age and orbit. See stars.py for missing-data exclusions and reference assumptions. Nearest 32 eligible hosts within 40 pc, one representative planet per star. Over ±100 kyr the simulator approximates motion by constant velocity and uses an illustrative local stellar evolution slope of +8% luminosity per Gyr normalized to each present value. This is not a phase-calibrated track. A single flux proxy adjusts time to construct an enclosed habitat. No natural habitability or species origin inference.
+
+Three prescribed waves use different speeds, maturation lags and preferred fluxes. The observer clock is years from now. Each settlement dispatches at most one expedition after maturation. A moving target must be intercepted and the outpost must mature before the scripted end. Each pair of contemporaneous settlements from different cultures can exchange one immediate round-trip signal. Last broadcast is a scenario cutoff, not proof of extinction.
+
+Following the World Systems R31 distinction between ledger and observation, registration cites a founding event. The civic law, disputed testimony and oral tradition are separate fictional author claims. Local copies cite their parent edition. Discovery requires a later foundation at the site after the earlier wave ends and within 150 kyr of inscription. A partial gloss cites the original write event. Discovery triggers a local preservation amendment. No inference of legal compliance, true translation or actual historical contact. R31 conceptual alignment only, no native engine import.

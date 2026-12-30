@@ -20,6 +20,7 @@ jobs:
           python3 atlas/build.py
           sha256sum -c hashes
           cat hashes
+          python3 atlas/browser.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Atlas

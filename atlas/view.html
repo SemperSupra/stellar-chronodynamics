@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas of Civilizations · Stellar Chronodynamics</title>
+<style>
+:root{color-scheme:dark;--edge:#283949;--ice:#81e6d3;--dim:#a8b8c5;--gold:#ffcb89;--panel:#101d29}
+*{box-sizing:border-box}body{margin:auto;max-width:1760px;background:#09121c;color:#edf5fa;font:15px/1.48 system-ui,sans-serif;padding:clamp(12px,2.4vw,36px)}h1,h2,p{margin:0}h1{font:normal clamp(30px,3.8vw,52px)/1.2 Georgia,serif;letter-spacing:-.03em}h2{font-size:17px;font-weight:550}header,.row,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}header{margin-bottom:20px}small,.tag{font:12px/1.6 ui-monospace,monospace;color:var(--dim)}.tag{letter-spacing:.13em;text-transform:uppercase;color:var(--ice)}.warn{color:var(--gold)}.box{border:1px solid var(--edge);background:var(--panel);border-radius:14px;overflow:hidden}.pad{padding:16px}button,select{background:#182939;color:inherit;font:inherit;border:1px solid #35495b;cursor:pointer;border-radius:8px;padding:7px 11px;min-height:36px;max-width:100%}button:hover,select:hover{border-color:var(--ice)}button[aria-pressed=true],#play{background:var(--ice);border-color:var(--ice);color:#082825}.tools{gap:6px}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);gap:16px}.map{background:radial-gradient(ellipse at 42% 52%,#102639,#08111d 75%)}canvas{display:block;width:100%;height:clamp(340px,49vh,650px);cursor:grab;touch-action:none}canvas:active{cursor:grabbing}.thin{border-top:1px solid var(--edge)}#legend{gap:14px;display:flex;flex-wrap:wrap;padding:6px 16px 14px;font-size:13px}#legend span:before{content:'●';color:var(--t);margin-right:5px}#time{width:100%;margin:12px 0 0;accent-color:var(--ice);cursor:ew-resize}#year{font:24px/1.3 Georgia,serif;font-variant-numeric:tabular-nums;color:var(--gold)}aside{display:flex;flex-direction:column;min-width:0}#log{max-height:clamp(175px,25vh,380px);overflow:auto;padding:0 12px 12px}#log button{border:0;border-left:2px solid var(--t);border-radius:0;text-align:left;background:transparent;display:block;width:100%;margin:3px 0;overflow-wrap:anywhere}#log button:hover,#log button.active{background:#192d3e}#log small{color:var(--t)}#library{display:grid;gap:10px;align-content:start}#record{width:100%}#copy{white-space:pre-wrap;overflow-wrap:anywhere;max-height:42vh;overflow:auto}#copy p{font:17px/1.52 Georgia,serif;padding-bottom:10px}#copy h3{margin:3px 0;font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}#detail{color:var(--dim);margin-top:5px;min-height:24px;font-size:14px}#detail p{color:#eef5fa}footer{margin-top:16px;color:var(--dim);font-size:13px}summary{cursor:pointer}#site{min-width:140px;max-width:100%}@media(max-width:860px){main{grid-template-columns:1fr}#log{max-height:270px}#copy{max-height:none}.pad{padding:12px}.tools button{font-size:14px}#time{height:28px}}
+</style>
+<header><div><div class="tag">Stellar Chronodynamics / 4D</div><h1>Atlas of Civilizations</h1></div><div><div class="tag warn">Synthetic histories</div><small>Years relative to the present · distances in light-years</small></div></header>
+<main>
+<section class="box">
+<div class="map">
+<div class="row pad"><h2>Stellar neighborhood</h2><div class="tools"><button id="left" aria-label="Rotate left">↶</button><button id="right" aria-label="Rotate right">↷</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset</button></div></div>
+<canvas id="sky" tabindex="0" aria-label="Projected star positions. Drag to rotate, Shift and drag to pan, or use arrow keys to pan. Select a star with the system list below."></canvas>
+<div id="legend"></div>
+</div>
+<div class="thin pad"><div class="row"><output id="year" for="time"></output><div class="tools"><button id="prev" aria-label="Previous event">‹</button><button id="play">Play</button><button id="next" aria-label="Next event">›</button><button id="now">Present</button></div></div>
+<input type="range" id="time" aria-label="Year relative to present" step="1">
+<div class="row"><small id="start"></small><small>Drag to travel in time</small><small id="end"></small></div></div>
+<div class="thin pad"><div class="row"><label for="site" class="tag">System inspector</label><select id="site"></select></div><div id="detail"></div></div>
+</section>
+<aside class="box">
+<div class="pad row"><h2>Chronicle</h2><select id="scope" aria-label="Filter chronology and archive"><option value="">All systems</option><option value="local">Selected system</option></select></div>
+<div id="log" tabindex="0" aria-label="Events through the selected year"></div>
+<div class="thin pad" id="library"><h2>Written archive</h2><div class="tools"><button id="author" aria-pressed="true">Originals</button><button id="visitor" aria-pressed="false">Recovered readings</button></div><small id="note"></small><select id="record" aria-label="Choose a document"></select><article id="copy"></article></div>
+</aside>
+</main>
+<footer><details><summary>Map controls and assumptions</summary><p>Drag to rotate. Shift-drag or use the arrow keys to pan. Click a star or select its name to inspect it. Dashed paths connect historical launch sites to their targets at the displayed epoch. They are not spacecraft trajectories. Rings mark systems with writing. Stellar positions use linear velocities. The synthetic luminosity trend is +8% per billion years relative to present. Flux uses a fixed orbit. The map and chronicle follow an omniscient observer. Originals show author claims. Recovered readings show only the surviving evidence reported by visitors. Every civilization and text is fictional.</p></details></footer>
+<script>
+"use strict";
+const D=__ATLAS_DATA__;
+const $=id=>document.getElementById(id), stars=D.stars, events=[...D.events].sort((a,b)=>a.year-b.year), dates=[...new Set(events.map(e=>e.year))].filter(y=>y>=D.start&&y<=D.end);
+const fmt=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:2}), when=x=>x===0?'Present':fmt(Math.abs(x))+(x<0?' yr ago':' yr ahead');
+const palette=['#84e8d2','#ffbc80','#baa4ff','#85caff','#ffa5bc','#d1e893'];
+const names=[...new Set(events.map(e=>e.civ).filter(Boolean))], colors=new Map(names.map((c,i)=>[c,palette[i%palette.length]]));
+const color=c=>colors.get(c)||'#bcd0df';
+function add(node,tag,text){let e=document.createElement(tag);e.textContent=text;node.append(e);return e}
+for(let n of names)add($('legend'),'span',n).style.setProperty('--t',color(n));
+for(let s of [...stars].sort((a,b)=>String(a.id).localeCompare(String(b.id))))$('site').add(new Option(s.id,s.id));
+let yaw=.32,tilt=.43,panX=0,panY=0,zoom=1,points=[],shown=[],docs=[],reading=false,focusEvent=null,timer;
+const sky=$('sky'),ctx=sky.getContext('2d'),time=$('time');
+time.min=D.start;time.max=D.end;time.value=0;
+$('start').textContent=when(D.start);$('end').textContent=when(D.end);
+const epoch=()=>Number(time.value),selected=()=>$('site').value,here=e=>!$('scope').value||e.site===selected();
+const xyz=s=>['x','y','z'].map(k=>Number(s[k])+(s['v'+k]||0)*epoch());
+const span=Math.max(1,...stars.map(s=>Math.hypot(s.x,s.y,s.z)));
+function draw(){
+ const w=sky.clientWidth,h=sky.clientHeight,d=Math.min(2,window.devicePixelRatio||1);
+ sky.width=w*d;sky.height=h*d;ctx.scale(d,d);
+ const cx=w/2+panX,cy=h/2+panY,scale=Math.min(w,h)*.43/span*zoom;
+ function project(x,y,z){let a=x*Math.cos(yaw)-y*Math.sin(yaw),b=y*Math.cos(yaw)+x*Math.sin(yaw);return [cx+a*scale,cy+(b*Math.sin(tilt)-z*Math.cos(tilt))*scale,b*Math.cos(tilt)+z*Math.sin(tilt)]}
+ function line(a,b){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+ ctx.strokeStyle='#243c50';ctx.lineWidth=.8;
+ for(let j=1;j<=4;j++){ctx.beginPath();ctx.ellipse(cx,cy,span*j/4*scale,span*j/4*scale*Math.abs(Math.sin(tilt)),0,0,Math.PI*2);ctx.stroke()}
+ for(let i=0;i<12;i++){let a=i*Math.PI/6;line([cx,cy],project(span*Math.cos(a),span*Math.sin(a),0))}
+ const by=new Map(),active=new Map(),written=new Set();
+ points=stars.map(s=>{const p=project(...xyz(s));by.set(s.id,p);return {p,s}}).sort((a,b)=>a.p[2]-b.p[2]);
+ ctx.setLineDash([4,5]);
+ for(let e of shown){
+  if(e.type==='ORIGIN'||e.type==='SETTLE'){if(!active.has(e.site))active.set(e.site,new Set());active.get(e.site).add(e.civ)}
+  if(e.type==='END'&&active.has(e.site)){let group=active.get(e.site);group.delete(e.civ);if(!group.size)active.delete(e.site)}
+  if(e.type==='WRITE')written.add(e.site);
+  if(e.type==='LAUNCH'&&by.has(e.site)&&by.has(e.target)){ctx.strokeStyle=color(e.civ)+'98';ctx.lineWidth=1.5;line(by.get(e.site),by.get(e.target))}
+ }
+ ctx.setLineDash([]);ctx.font="12px system-ui";
+ let labels=[];
+ for(let {p:[x,y],s} of points){let group=[...(active.get(s.id)||[])],c=color(group[0]),on=active.has(s.id),r=on?4:2.4;
+ if(on){ctx.fillStyle=c+'22';ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.fill()}
+ ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+ if(group.length>1){ctx.fillStyle=color(group[1]);ctx.beginPath();ctx.arc(x,y,r,0,Math.PI);ctx.fill()}
+ if(written.has(s.id)){ctx.strokeStyle='#efc382';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.stroke()}
+ if(s.id===selected()){ctx.strokeStyle='white';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.stroke()}
+ if(on||points.length<28||s.id===selected())labels.push({x,y,c,s})}
+ let rects=[];
+ for(let {x,y,c,s} of labels.sort((a,b)=>Number(b.s.id===selected())-Number(a.s.id===selected()))){
+ const width=ctx.measureText(s.id).width+10,x0=x+15+width>w?x-width-12:x+13;
+ if(rects.some(([u,v,z])=>Math.abs(v-y)<18&&x0<u+z&&x0+width>u))continue;
+ rects.push([x0,y,width]);ctx.fillStyle='#08111dcf';ctx.fillRect(x0,y-10,width,18);ctx.fillStyle=c;ctx.fillText(s.id,x0+4,y+3)}
+ const bar=10**Math.floor(Math.log10(95/scale));ctx.strokeStyle='#b9ccdb';line([16,h-19],[16+bar*scale,h-19]);ctx.fillStyle='#b9ccdb';ctx.fillText(fmt(bar)+' ly',16,h-26)
+}
+function documentView(){
+ const e=docs[$('record').selectedIndex],node=$('copy');node.replaceChildren();if(!e)return;
+ if(reading){add(node,'h3','Visitor reading · '+(e.status||''));add(node,'p',e.text||'No surviving text.');return}
+ for(let key of ['history','law','lore','text'])if(e[key]){add(node,'h3',key==='text'?'Inscription':key);add(node,'p',e[key])}
+}
+function archive(){
+ $('author').setAttribute('aria-pressed',String(!reading));$('visitor').setAttribute('aria-pressed',String(reading));
+ docs=(reading?shown.filter(e=>e.type==='DISCOVER'):D.records.filter(r=>r.year<=epoch())).filter(here).sort((a,b)=>b.year-a.year);
+ const sel=$('record'),prior=sel.value;sel.replaceChildren();
+ docs.forEach((e,i)=>sel.add(new Option(e.civ+' · '+e.site+' · '+when(e.year)+' · '+(e.record_id||e.id),JSON.stringify([reading,e.year,e.site,e.civ,e.id||e.record_id||i]))));
+ if([...sel.options].some(o=>o.value===prior))sel.value=prior;
+ sel.hidden=!docs.length;
+ $('note').textContent=docs.length?(reading?'Visitor evidence through this date.':'Author claims, including disputed accounts.'):(reading?'No discoveries recorded here yet.':'No writing recorded here yet.');documentView()
+}
+function render(){
+ shown=events.filter(e=>e.year<=epoch());$('year').textContent=when(epoch());time.setAttribute('aria-valuetext',when(epoch()));
+ const site=stars.find(s=>s.id===selected()),detail=$('detail');detail.replaceChildren();
+ if(site){add(detail,'p','Position (ly)   '+xyz(site).map(fmt).join('  ·  '));add(detail,'small','Age '+(site.age==null?'unknown':(Number(site.age)+epoch()/1e9).toFixed(5)+' Gyr')+'   /   '+(site.planet||'')+'   /   Modeled flux '+(!site.orbit?'unknown':(site.lum*(1+.08*epoch()/1e9)/site.orbit**2).toPrecision(7)+' × Earth'))}
+ const log=$('log');log.replaceChildren();
+ const filtered=shown.filter(here).reverse();
+ if(!filtered.length)add(log,'small','No events through this date.');
+ for(let e of filtered){
+ const b=add(log,'button','');b.style.setProperty('--t',color(e.civ));if(e===focusEvent)b.className='active';
+ add(b,'small',when(e.year)+' · '+e.type);add(b,'div',e.civ+' / '+e.site+(e.target?' → '+e.target:''));
+ if(e===focusEvent)add(b,'div',e.text||'');
+ b.onclick=()=>{stop();focusEvent=e;$('site').value=e.site;time.value=e.year;reading=e.type==='DISCOVER'||(reading&&e.type!=='WRITE');render();const i=docs.findIndex(d=>d===e||(!reading&&d.year===e.year&&d.site===e.site&&d.civ===e.civ));if(i>=0){$('record').selectedIndex=i;documentView()}};
+ }
+ archive();draw()
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function go(y){focusEvent=null;time.value=y;render()}
+$('prev').onclick=()=>{stop();go([...dates].reverse().find(y=>y<epoch())??D.start)};
+$('next').onclick=()=>{stop();go(dates.find(y=>y>epoch())??D.end)};
+$('now').onclick=()=>{stop();go(0)};
+$('play').onclick=()=>{if(timer)return stop();if(epoch()>=D.end)go(D.start);$('play').textContent='Pause';timer=setInterval(()=>{let y=epoch();go(Math.min(y+Math.max(1,Math.ceil((D.end-D.start)/350)),dates.find(t=>t>y)??D.end));if(epoch()>=D.end)stop()},90)};
+time.oninput=()=>{stop();go(epoch())};$('site').onchange=$('scope').onchange=()=>{focusEvent=null;render()};
+$('record').onchange=documentView;
+for(let id of ['visitor','author'])$(id).onclick=()=>{reading=id==='visitor';archive()};
+$('left').onclick=()=>{yaw-=.3;draw()};$('right').onclick=()=>{yaw+=.3;draw()};
+function magnify(f){zoom=Math.max(.35,Math.min(16,zoom*f));draw()}
+$('plus').onclick=()=>magnify(1.3);$('minus').onclick=()=>magnify(1/1.3);$('reset').onclick=()=>{yaw=.32;tilt=.43;zoom=1;panX=panY=0;draw()};
+let drag;
+sky.onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,tilt,panX,panY,e.shiftKey];sky.setPointerCapture(e.pointerId)};
+sky.onpointermove=e=>{if(!drag)return;let dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(drag[6]){panX=drag[4]+dx;panY=drag[5]+dy}else{yaw=drag[2]+dx/150;tilt=drag[3]+dy/150}draw()};
+sky.onpointercancel=()=>drag=null;
+sky.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5){let r=sky.getBoundingClientRect(),best=16;for(let {s,p} of points){let d=Math.hypot(p[0]-e.clientX+r.left,p[1]-e.clientY+r.top);if(d<best){best=d;$('site').value=s.id}}$('site').onchange()}drag=null};
+sky.onkeydown=e=>{let shift={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[e.key];if(shift){e.preventDefault();panX+=shift[0];panY+=shift[1];draw()}};
+window.addEventListener('resize',draw);if(events.length)$('site').value=events[0].site;render();
+</script></html>

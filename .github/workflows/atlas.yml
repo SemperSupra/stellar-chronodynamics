@@ -1,7 +1,7 @@
-name: Atlas four
+name: Atlas convergence
 on:
   push:
-    branches: [rdte/atlas-four]
+    branches: [rdte/atlas-convergence]
 permissions:
   contents: read
 jobs:
@@ -23,9 +23,9 @@ jobs:
           python3 -m unittest discover -s atlas
           python3 atlas/replay.py
           python3 atlas/browser.py
-          python3 atlas/build.py
+          python3 atlas/replay.py
           sha256sum evidence/* > hashes
-          python3 atlas/build.py
+          python3 atlas/replay.py
           sha256sum -c hashes
           cat hashes
           python3 atlas/browser.py

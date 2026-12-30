@@ -27,7 +27,7 @@
 </main>
 <section class="box pad" style="margin:18px 0">
 <div class="row"><h2>Research desk</h2><select id="layer" aria-label="Research layer">
-<option value="law">Constitutions &amp; cases</option><option value="knowledge">R31 archive</option><option value="lifecycle">Independent societies</option><option value="science">Stellar &amp; orbital controls</option></select></div>
+<option value="waves">Expansion &amp; relief</option><option value="debate">Political disputes</option><option value="copies">Delivered writings</option><option value="translation">Rival translations</option><option value="population">Nearby census</option><option value="law">Constitutions &amp; cases</option><option value="knowledge">R31 archive</option><option value="lifecycle">Independent societies</option><option value="science">Stellar &amp; orbital controls</option></select></div>
 <p id="context" style="margin:10px 0;color:#91c9c4"></p>
 <div id="research" style="max-height:360px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));gap:12px"></div>
 </section>
@@ -107,7 +107,28 @@ function research(){
  }
  const past=r=>r.year<=epoch()&&here(r);
  const describe=t=>$('context').textContent=t;
- if(mode==='law'){
+ if(mode==='waves'){
+  const left=D.unaided.events.filter(past),right=D.relief.events.filter(past);
+  const count=(a,k)=>a.filter(e=>e.type===k).length;
+  describe('Counterfactual · Same expansion rules, relief switched off or on. Compare local outcomes through the selected year.');
+  for(let [tag,es] of [['Without aid',left],['With aid',right]])card('Expansion comparison',tag,count(es,'EXTINCT')+' ended · '+count(es,'RECOVER')+' recoveries · '+count(es,'SHORTAGE')+' shortages');
+  for(let e of right.slice().reverse())card(when(e.year)+' · '+e.site,e.type,e.text)
+ }else if(mode==='debate'){
+  describe('Alternative timeline · Political responses to shortages. A law does not guarantee compliance.');
+  for(let e of D.civic.filter(past).reverse())card(when(e.year)+' · '+e.site,e.type,e.text)
+ }else if(mode==='copies'){
+  describe('Packets delivered by the selected date. Imported texts do not become local law automatically.');
+  for(let e of D.copies.filter(past).reverse())card(when(e.year)+' · '+e.branch+' / '+e.type,e.source+' → '+e.site,e.text)
+ }else if(mode==='translation'){
+  describe('Rival readings of visible fragments only. A gap can conceal a negation. Neither school has the original.');
+  for(let e of D.readings.filter(past).reverse()){
+   for(let [label,body] of [['Fragment',e.visible],['School A',e.gloss],['School B',e.alternative]])card(e.record+' · '+e.site+' · '+when(e.year),label,body)
+  }
+ }else if(mode==='population'){
+  describe('Present-day survey only · '+D.population.summary.total_hosts+' stellar hosts. Additional sites have no projected motion. Nearest distances are within this sample.');
+  for(let h of D.population.hosts)card(h.coverage,h.id,h.planets.join(', ')+' · nearest '+h.nearest_id+' at '+fmt(h.nearest_ly)+' ly')
+ }else if(mode==='law'){
+
   let entries=D.law.entries.filter(past);
   describe('Author archive · '+entries.length+' acts through this year. Each jurisdiction has its own charter. Repealing a seal leaves the charter intact.');
   for(let r of entries.reverse())card(when(r.year)+' · '+r.scope+' / '+r.site,r.act+' · '+r.clause,r.text);
@@ -125,6 +146,7 @@ function research(){
   if(s?.supplement)card('Mixed sources · GJ 436 b','Table 1 · arXiv 1907.05906','NASA orbit and luminosity. Period mismatch '+(100*s.period_residual).toFixed(2)+'%.');
   if(s)card(selected(),s.planet+' · '+s.status,s.reason||s.orbit_samples.length+' Kepler samples per orbit, periapsis at synthetic time zero.');
   if(s?.orbit_samples?.length)card('Idealized orbital history','Flux in Earth units',s.orbit_samples.map(r=>r.flux_earth.toFixed(2)).join(' → '));
+  card('Separate solar control','Solar luminosity',D.population.solar_reference.samples.filter((v,i)=>i%5===0).map(v=>v.age_gyr.toFixed(2)+' Gyr · '+v.luminosity_solar.toFixed(3)).join(' / '));
   for(let r of f.reference.samples)card('BHAC15 · '+r.mode,Math.round(r.age_years).toLocaleString('en')+' years',r.teff_k.toFixed(1)+' K · '+r.luminosity_solar.toFixed(4)+' solar luminosities');
   card('Reference credit','Stellar tracks',f.reference.credit);
  }

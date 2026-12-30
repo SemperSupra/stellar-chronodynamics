@@ -15,7 +15,7 @@ document.querySelector('#author').click()
 verify(document.querySelector('#record').options.length===D.records.length)
 verify(document.querySelector('#copy').textContent.includes('Inscription'))
 verify(document.body.scrollWidth<=innerWidth+2)
-for (let key of ['knowledge','law','lifecycle','science']){
+for (let key of ['waves','debate','copies','translation','population','knowledge','law','lifecycle','science']){
  document.querySelector('#layer').value=key
  research()
  verify(document.querySelectorAll('#research article').length>1)

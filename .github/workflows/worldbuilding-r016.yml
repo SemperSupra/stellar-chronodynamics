@@ -34,7 +34,8 @@ jobs:
         run: |
           node tools/test_resources16.cjs
           node tools/test_migration16.cjs
-          node tools/accept16.cjs out | tee out/acceptance.txt
+          node tools/accept16.cjs out > out/acceptance.txt
+          cat out/acceptance.txt
           node tools/season16.cjs Niv-3 0 100 > out/season.json
       - if: matrix.lane == 'model'
         run: |

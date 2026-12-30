@@ -30,7 +30,7 @@ for k,site in sites.items():
         route['days']=route['scenarios']['60']['days']
 project(sites)
 sim="\n".join((root/(mod+".js")).read_text() for mod in ("resources16","migration16","season16"))
-fingerprint=hashlib.sha256(sim.encode()+json.dumps(sites,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+fingerprint=hashlib.sha256(sim.encode()+json.dumps([sites,cases],sort_keys=True,separators=(',',':')).encode()).hexdigest()
 (d/'model.txt').write_text(fingerprint+'\n')
 assert set(sites)=={r['id'] for r in atlas['records']}
 for r in atlas['records']:

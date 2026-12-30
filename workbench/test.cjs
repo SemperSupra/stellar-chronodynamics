@@ -17,6 +17,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const first=await p.inputValue('#a13site');
   await p.screenshot({path:'out/width-'+width+'.png',fullPage:true});
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.selectOption('#a13site','Niv-2');
+  await p.selectOption('#route','0');await p.selectOption('#beds','3');
+  await p.locator('#cursor').fill('19');
+  assert.match(await p.textContent('#host16'),/2 of 3 beds/);
+  assert.match(await p.textContent('#move16'),/refused.*unmet demand/);
+  await p.locator('#colony').screenshot({path:'out/dry-host-'+width+'.png'});
   await p.selectOption('#a13site','Niv-3');
   await p.locator('#damage').fill('100');await p.selectOption('#route','0');
   assert.equal(await p.inputValue('#route'),'0');

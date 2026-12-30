@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const p=await browser.newPage({offline:true,viewport:{width,height:900}}),errors=[];
   p.setDefaultTimeout(5000);
   p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(!r.url().startsWith('file:'))errors.push(r.url())});
-  await p.goto(pathToFileURL('out/WorldBuilding-R016.html').href);
+  await p.goto(pathToFileURL('out/WorldBuilding-R017.html').href);
   await p.locator('#a13chart').evaluate(async c=>{
    const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    c.style.width='32px';await frame();

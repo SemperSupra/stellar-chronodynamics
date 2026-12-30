@@ -12,7 +12,7 @@ window.selectSettlement=(r,t)=>window.initialSite=[r,t];
 <div class="wrap layout"><div>@@ATLAS@@</div>
 <section id="colony"><small>COLONY SCENARIO</small><h2 id="site"></h2>
 <div id="active">
-<p id="origin"></p><small>Compare a finite host with the five-day reference. Both begin from the same founding stocks.</small>
+<p id="origin"></p><small>Compare two origins competing for relief, one origin in isolation and the five-day reference. Each experiment starts independently.</small>
 <hr><label for="damage">Initial damage <output id="value"></output></label>
 <input id="damage" type="range" min="0" max="100" value="60">
 <div class="line"><button id="reset">Reset to 60</button><small>Change the shock to compare outcomes.</small></div>
@@ -48,7 +48,7 @@ function list(id,d){let group=document.createElement('div');group.append(make('s
 @@SIM@@
 @@SITE@@
 function draw(){
- utilities();showSeason();
+ utilities();showSeason();display17();
  const {i,n}=state(),days=wb.cases[n].days,d=days[i],s=d.society.state,b=base.days[i].society.state;
  $('damage').value=n;put('value',n+' / 100');$('days').replaceChildren();
  days.forEach((v,j)=>{let btn=make('button','Day '+v.day);btn.append(make('strong',v.society.state.damage));btn.setAttribute('aria-pressed',j===i);btn.onclick=()=>{state().i=j;draw();$('days').children[j].focus()};$('days').append(btn)});

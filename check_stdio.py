@@ -18,7 +18,7 @@ try:
  print('negotiated',a['protocolVersion'])
  send(None,'notifications/initialized')
  b=send(2,'tools/list')
- assert {x['name'] for x in b['tools']}=={'list_settlements','inspect_site','inspect_colony','inspect_relief'}
+ assert {x['name'] for x in b['tools']}=={'list_settlements','inspect_site','inspect_colony','inspect_relief','inspect_welfare'}
  schema=next(x['inputSchema'] for x in b['tools'] if x['name']=='inspect_relief')
  assert set(schema['required'])=={'id','peer','route','shock','beds','day','extra'}
  cat=send(3,'tools/call',name='list_settlements',arguments={})['structuredContent']
@@ -58,6 +58,19 @@ try:
   assert send(i,'tools/call',name='inspect_relief',arguments=dict(base,**bad))['isError']
   i+=1
  print('PASS 4 exact 60-day CLI/MCP relief projections and 9 refusals')
+ del base['extra']
+ for action in ['none','bed','water','power']:
+  q=dict(base,action=action)
+  raw=subprocess.check_output(['node',d/'tools/welfare18.cjs',*map(str,q.values())],timeout=5,text=True)
+  result=send(i,'tools/call',name='inspect_welfare',arguments=q)['structuredContent']
+  assert raw.strip()==result['projection_json']
+  obj=json.loads(raw)
+  assert len(obj['welfare']['byDay'])==60 and obj['query']==q and obj['model']==model
+  i+=1
+ for bad in [dict(action='bad'),dict(action='bed',day=70),dict(action='water',peer='Niv-3')]:
+  assert send(i,'tools/call',name='inspect_welfare',arguments=dict(base,**bad))['isError']
+  i+=1
+ print('PASS 4 welfare projections with CLI parity and 3 refusals')
 finally:
  proc.stdin.close()
  assert proc.wait(timeout=5)==0

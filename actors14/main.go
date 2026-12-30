@@ -49,6 +49,15 @@ type ReliefQuery struct {
  Day int `json:"day" jsonschema:"Intervention day 10 through 69 inclusive"`
  Extra int `json:"extra" jsonschema:"Add 0 or 1 bed from intervention day"`
 }
+type WelfareQuery struct {
+ ID string `json:"id" jsonschema:"Exact first settlement register"`
+ Peer string `json:"peer" jsonschema:"Distinct second settlement register"`
+ Route int `json:"route" jsonschema:"Shared route index 0 or 1"`
+ Shock int `json:"shock" jsonschema:"Shared initial damage 0 through 100"`
+ Beds int `json:"beds" jsonschema:"Initial guest beds 0 through 3"`
+ Day int `json:"day" jsonschema:"Intervention day 10 through 69 inclusive"`
+ Action string `json:"action" jsonschema:"Intervention none bed water or power"`
+}
 type ReliefResult struct {
  ProjectionJSON string `json:"projection_json"`
 }
@@ -87,7 +96,7 @@ func main() {
  }
  if len(os.Args)==2 && os.Args[1]=="-smoke" {smoke(exe,cat,rows);return}
  require(len(os.Args)==1,"arguments")
- srv:=mcp.NewServer(&mcp.Implementation{Name:"worldbuilding-offline",Version:"0.17.0"},nil)
+ srv:=mcp.NewServer(&mcp.Implementation{Name:"worldbuilding-offline",Version:"0.18.0"},nil)
  mcp.AddTool(srv,&mcp.Tool{Name:"list_settlements",Description:"List synthetic settlement registers, site names and founding event IDs for the author. Contains spoilers."},
   func(context.Context,*mcp.CallToolRequest,struct{})(*mcp.CallToolResult,Catalog,error){return nil,cat,nil})
  mcp.AddTool(srv,&mcp.Tool{Name:"inspect_site",Description:"Read one fictional site's model as JSON by exact register id. No approval or physical prediction."},
@@ -136,6 +145,34 @@ func main() {
    }
    return nil,ReliefResult{strings.TrimSpace(string(raw))},nil
   })
+ mcp.AddTool(srv,&mcp.Tool{Name:"inspect_welfare",Description:"Read a 60-day synthetic host logistics and welfare projection from two registers. Returns model, query daily ledgers and welfare summary as JSON. No changes or approvals. Requires Node."},
+  func(ctx context.Context,_ *mcp.CallToolRequest,q WelfareQuery)(*mcp.CallToolResult,ReliefResult,error){
+   _,first:=rows[q.ID]
+   _,second:=rows[q.Peer]
+   if !first || !second || q.ID==q.Peer || q.Route<0 || q.Route>1 || q.Shock<0 || q.Shock>100 ||
+      q.Beds<0 || q.Beds>3 || q.Day<10 || q.Day>69 || (q.Action!="none" && q.Action!="bed" && q.Action!="water" && q.Action!="power") {
+    return nil,ReliefResult{},fmt.Errorf("invalid relief registers or scenario")
+   }
+   ctx,cancel:=context.WithTimeout(ctx,5*time.Second)
+   defer cancel()
+   cmd:=exec.CommandContext(ctx,"node",filepath.Join(root,"tools","welfare18.cjs"),
+    q.ID,q.Peer,strconv.Itoa(q.Route),strconv.Itoa(q.Shock),strconv.Itoa(q.Beds),strconv.Itoa(q.Day),q.Action)
+   cmd.Dir=root
+   raw,err:=cmd.Output()
+   if err!=nil{return nil,ReliefResult{},fmt.Errorf("relief projection unavailable, check Node and installed files")}
+   var response struct {
+    Model string `json:"model"`
+    Query WelfareQuery `json:"query"`
+    Days []struct{Day int `json:"day"`} `json:"days"`
+   }
+   if json.Unmarshal(raw,&response)!=nil || response.Model!=model || response.Query!=q || len(response.Days)!=60 {
+    return nil,ReliefResult{},fmt.Errorf("invalid or stale relief projection")
+   }
+   for i,row:=range response.Days{
+    if row.Day!=i+10{return nil,ReliefResult{},fmt.Errorf("incomplete relief timeline")}
+   }
+   return nil,ReliefResult{strings.TrimSpace(string(raw))},nil
+  })
  check(srv.Run(context.Background(),&mcp.StdioTransport{}))
 }
 func smoke(exe string,cat Catalog,rows map[string]Answer){
@@ -146,7 +183,7 @@ func smoke(exe string,cat Catalog,rows map[string]Answer){
  version:=session.InitializeResult().ProtocolVersion
  require(version!="","negotiation")
  tools,err:=session.ListTools(ctx,nil);check(err)
- require(len(tools.Tools)==4,"tool count")
+ require(len(tools.Tools)==5,"tool count")
  for _,t:=range tools.Tools{require(t.InputSchema!=nil && t.OutputSchema!=nil && t.Description!="","schema")}
  call:=func(name string,args any,v any){
   r,e:=session.CallTool(ctx,&mcp.CallToolParams{Name:name,Arguments:args})
@@ -173,7 +210,8 @@ func smoke(exe string,cat Catalog,rows map[string]Answer){
  call("inspect_relief",ReliefQuery{"Niv-3","Niv-3",0,100,1,19,1},nil)
  call("inspect_relief",map[string]any{"id":"Niv-3","peer":"Niv-2","route":0,"shock":100,"beds":1,"day":19},nil)
  call("inspect_relief",map[string]any{"id":"Niv-3","peer":"Niv-2","route":"0","shock":100,"beds":1,"day":19,"extra":1},nil)
+ call("inspect_welfare",WelfareQuery{"Niv-3","Niv-2",0,100,1,19,"water"},&relief)
  check(session.Close())
  require(cmd.ProcessState!=nil && cmd.ProcessState.Success(),"clean EOF")
- fmt.Println("PASS MCP stdio",version,"4 tools, 34 exact site projections, 60-day relief, 8 refusals, clean EOF")
+ fmt.Println("PASS MCP stdio",version,"5 tools, 34 exact site projections, 60-day relief, 8 refusals, clean EOF")
 }

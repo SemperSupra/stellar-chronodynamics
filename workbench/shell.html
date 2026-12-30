@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WorldBuilding · Atlas & colony</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07111e;color:#edf4fc;font:15px/1.5 system-ui,sans-serif;color-scheme:dark}header,.wrap{max-width:1450px;margin:auto;padding:16px 3%}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #253448}header strong{letter-spacing:.03em;font-size:19px}header b,.mint{color:#62e2ce}header small{color:#abbfd5}.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}.layout>*{min-width:0}#colony{background:#0e1e31;border:1px solid #283c52;border-radius:16px;padding:20px;overflow-wrap:anywhere}#colony h2{margin:0;font-size:24px}#colony h3{margin:15px 0 6px;font-size:16px}#colony p{margin:6px 0 12px;color:#b8cce1}#colony small{color:#aec3d9}#colony button,#colony textarea,#colony select{font:inherit;background:#152b42;border:1px solid #39556f;border-radius:8px;padding:8px;color:inherit;max-width:100%}#colony button{cursor:pointer}#colony button:hover{border-color:#62e2ce}#colony button[aria-pressed=true],#colony #save{background:#62e2ce;color:#071727}#colony textarea,#colony input[type=range]{width:100%;accent-color:#62e2ce}#colony output{float:right;font-weight:700;color:#62e2ce}.days{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.days button{font-size:13px!important;padding:7px 1px!important}.days strong{display:block;font-size:19px}.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}#colony details{margin-top:12px}#colony summary{cursor:pointer;color:#a6d9fc}#colony li{margin:4px 0}#colony hr{border:0;border-top:1px solid #30445a;margin:16px 0}#colony code{font-size:12px}#msg{color:#ffd39b}button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ffd28b;outline-offset:3px}@media(max-width:940px){.layout{grid-template-columns:1fr}#colony{padding:14px}header small{font-size:11px}}
+</style>
+<header><strong><b>✧</b> WorldBuilding</strong><small>Author workbench · Offline</small></header>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+window.wb=JSON.parse(document.getElementById('data').textContent);window.atlas=wb.atlas;
+window.selectSettlement=(r,t)=>window.initialSite=[r,t];
+</script>
+<div class="wrap layout"><div>@@ATLAS@@</div>
+<section id="colony"><small>COLONY SCENARIO</small><h2 id="site"></h2>
+<div id="active">
+<p id="origin"></p><small>Each settlement gets its own fictional five-day exercise. The same supplies and rules apply everywhere. Stellar conditions do not drive this model.</small>
+<hr><label for="damage">Initial damage <output id="value"></output></label>
+<input id="damage" type="range" min="0" max="100" value="60">
+<div class="line"><button id="reset">Reset to 60</button><small>Change the shock to compare outcomes.</small></div>
+<h3>Damage after repairs</h3><div id="days" class="days"></div>
+<p id="delta" aria-live="polite"></p>
+<div id="people"></div><p id="stock"></p>
+<h3 id="eventTitle"></h3><div id="events"></div>
+<details><summary>Compare original and steady histories</summary><div id="comparison"></div></details>
+<details><summary>Trace this exercise to its sources</summary><div id="trace"></div></details>
+<hr><h3>Corrective feedback</h3>
+<label for="reason">What should change in this story?</label>
+<textarea id="reason" rows="2" maxlength="800" placeholder="Explain your choice or flag an assumption."></textarea>
+<div class="line"><select id="choice" aria-label="Review decision"><option>Propose</option><option>Reject</option><option>Question</option></select><button id="save">Record feedback</button></div>
+</div>
+<details id="book"><summary id="total">Session notes</summary><ol id="notes"></ol></details>
+<p>Notes stay in this tab until exported. Import restores proposals for review. No automatic changes to the simulation or canon.</p>
+<div class="line"><button id="export">Export JSON</button><button id="import">Import JSON</button><input id="upload" type="file" accept=".json" hidden></div>
+<div role="status" id="msg"></div>
+</section></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),put=(id,v)=>$(id).textContent=v,base=wb.cases[60],ev=new Map(atlas.events.map(e=>[e.id,e])),states=new Map(),records=new Map(atlas.records.map(r=>[r.id,r]));
+let current=null,notes=[];
+function make(tag,body){let el=document.createElement(tag);el.textContent=body;return el}
+function state(){return states.get(current.id)}
+function list(id,d){let group=document.createElement('div');group.append(make('strong',id+' · '+d.society.stage));for(const e of d.society.events||[])group.append(make('div',e.kind.toLowerCase().replaceAll('_',' ')+' · '+e.before+' → '+e.after));if(!d.society.events?.length)group.append(make('div','No event recorded'));return group}
+function draw(){
+ const {i,n}=state(),days=wb.cases[n].days,d=days[i],s=d.society.state,b=base.days[i].society.state;
+ $('damage').value=n;put('value',n+' / 100');$('days').replaceChildren();
+ days.forEach((v,j)=>{let btn=make('button','Day '+v.day);btn.append(make('strong',v.society.state.damage));btn.setAttribute('aria-pressed',j===i);btn.onclick=()=>{state().i=j;draw();$('days').children[j].focus()};$('days').append(btn)});
+ put('delta','Day '+d.day+' · '+s.damage+' damage, compared with '+b.damage+' at the original shock of 60.');
+ put('people',s.colony+' residents · '+s.refuge+' in refuge · '+s.transit+' travelling · '+s.fragment+' in splinter group');
+ put('stock','Closing stocks · '+Object.entries(d.resources.closing).map(([k,v])=>k+' '+v).join(' · '));
+ put('eventTitle','Day '+d.day+' history');$('events').replaceChildren(list('Preview',d));$('comparison').replaceChildren(list('Original',base.days[i]),list('Steady',wb.steady.days[i]));
+ put('trace','Synthetic register '+current.id+' · founding event '+current.source_event+' · Atlas ledger '+atlas.ledger_sha256+' · colony baseline '+source+' · damage '+n+' · local day '+d.day+'. Local days are independent of Atlas years. Events follow scripted rules.');
+}
+const source='85097aed97618bf5d2277720d614682649448a2e7ed42ddd05b1ba93acb87589';
+window.selectSettlement=(r,t)=>{
+ if(current){state().reason=$('reason').value;state().choice=$('choice').value}
+ current=r;$('active').hidden=!r;put('site',r?r.site+' · '+r.civ:'Select a settlement in the Atlas');put('msg','');
+ if(!r)return;
+ if(!states.has(r.id))states.set(r.id,{i:0,n:60,reason:'',choice:'Propose'});
+ $('reason').value=state().reason;$('choice').value=state().choice;put('origin','Year '+r.year+' · '+ev.get(r.source_event).text);draw()
+};
+$('damage').oninput=()=>{state().n=Number($('damage').value);draw()};$('reset').onclick=()=>{state().n=60;draw()};
+function render(){
+ put('total','Session notes · '+notes.length);$('notes').replaceChildren();
+ for(const x of notes){const r=records.get(x.id);$('notes').append(make('li',r.site+' / '+r.civ+' · Day '+x.day+' · shock '+x.damage+' · '+x.choice+' — '+x.reason))}
+}
+$('save').onclick=()=>{let reason=$('reason').value.trim();if(!reason||notes.length>=100){put('msg','Enter a reason. Maximum 100 notes.');return}
+ let x={id:current.id,founding:current.source_event,day:base.days[state().i].day,damage:state().n,choice:$('choice').value,reason};
+ if(notes.some(y=>JSON.stringify(y)===JSON.stringify(x))){put('msg','Already recorded.');return}
+ notes.push(x);render();$('book').open=true;put('msg','Recorded in this tab. Export to keep a copy.')};
+$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:'wb13',ledger:atlas.ledger_sha256,source,notes},null,2)],{type:'application/json'}));a.download='worldbuilding-feedback.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('import').onclick=()=>$('upload').click();
+$('upload').onchange=async()=>{try{let file=$('upload').files[0];if(file.size>524288)throw Error();let v=JSON.parse(await file.text());
+ if(v.schema!=='wb13'||v.source!==source||v.ledger!==atlas.ledger_sha256||!Array.isArray(v.notes)||v.notes.length>100)throw Error();
+ const merged=notes.slice();
+ for(let {id,founding,day,damage,choice,reason} of v.notes){
+ if(!records.has(id)||records.get(id).source_event!==founding||!base.days.some(d=>d.day===day)||!Number.isInteger(damage)||damage<0||damage>100||!['Propose','Reject','Question'].includes(choice)||typeof reason!=='string'||!reason.trim()||reason.length>800)throw Error();
+ let entry={id,founding,day,damage,choice,reason};if(!merged.some(x=>JSON.stringify(x)===JSON.stringify(entry)))merged.push(entry)}
+ if(merged.length>100)throw Error();notes=merged;render();$('book').open=true;put('msg','Imported for review.')}catch{put('msg','Invalid, oversized or stale file. Notes unchanged.')}finally{$('upload').value=''}};
+render();selectSettlement(...(window.initialSite||[atlas.records.at(-1),atlas.end]));
+})();
+</script></html>

@@ -1,0 +1,28 @@
+name: Atlas waves
+on:
+  push:
+    branches: [rdte/atlas-waves]
+permissions:
+  contents: read
+jobs:
+  atlas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          python3 atlas/stars.py
+          python3 -m unittest discover -s atlas
+          python3 atlas/build.py
+          sha256sum evidence/* > hashes
+          python3 atlas/build.py
+          sha256sum -c hashes
+          cat hashes
+          python3 atlas/browser.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Atlas
+          path: evidence
+          retention-days: 7

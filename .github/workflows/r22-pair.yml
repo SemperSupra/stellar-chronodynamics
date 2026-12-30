@@ -1,0 +1,47 @@
+name: R22 paired windows
+on:
+  push:
+    branches: [rdte/r22-temporal-pair]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          go test ./...
+          go vet ./...
+          go build -o stellar ./cmd/bakeoff
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: SemperSupra/oxce-world-systems
+          ref: fcf7a0cf6b7bc263fbee812d672b87e3fc5c244f
+          path: world
+          persist-credentials: false
+      - name: Acquire and replay unchanged R22
+        run: |
+          mkdir evidence
+          root="$PWD"
+          cd world/rdte/world-systems
+          python3 r17/catalog.py --fetch --targets r17/targets.json --out "$root/evidence/geometry"
+          python3 r21/properties.py --fetch --targets r17/targets.json --out "$root/evidence/properties"
+          (cd r18 && go build -o "$root/original" ./cmd/expansion)
+          python3 r22/overlay.py --geometry "$root/evidence/geometry/geometry.json" --properties "$root/evidence/properties/manifest.json" --go "$root/original" --out "$root/evidence/baseline.json"
+          patch -p1 < "$root/r22/windows.patch"
+          (cd r18 && go build -o "$root/temporal" ./cmd/expansion)
+      - name: Compare event ledgers twice
+        run: |
+          python3 r22/pair.py
+          sha256sum evidence/*.json evidence/stellar/result.json > digests
+          python3 r22/pair.py
+          sha256sum -c digests
+          cat digests
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: r22-paired
+          path: evidence
+          retention-days: 7

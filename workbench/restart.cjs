@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const ctx=await chromium.launchPersistentContext(dir,{offline:true,headless:true});
   try {
    const page=await ctx.newPage();page.setDefaultTimeout(5000);
-   await page.goto(pathToFileURL('out/WorldBuilding-R015.html').href);
+   await page.goto(pathToFileURL('out/WorldBuilding-R016.html').href);
    if(step==='save'){
     await page.selectOption('#a13site','Orra-1');
     await page.selectOption('#route','1');await page.locator('#damage').fill('40');await page.locator('#days button').last().click();

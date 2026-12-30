@@ -1,0 +1,14 @@
+<section style="background:#081b2a;padding:14px;border:1px solid #326074;border-radius:12px;margin-top:12px">
+<small>60-DAY EXPERIMENT · DAYS 10–69</small>
+<h3 style="margin-top:0">Evacuation &amp; return</h3>
+<label>Guest beds <select id="beds"><option>0</option><option>1</option><option selected>2</option><option>3</option></select></label>
+<p>Power generation and water deliveries stop at both settlements on days 18–23. Drag the day marker to follow their recovery.</p>
+<small><span class="mint">━ Home water</span> · <span style="color:#eec16a">┄ Host water</span> · 0–36 L</small>
+<svg id="chart16" style="display:block;width:100%;background:#102b3c" role="img" aria-label="Water reserves by day. Shaded area marks outage. Use slider for exact values." viewBox="0 0 305 90"></svg>
+<input type="range" min="10" max="69" id="cursor" aria-label="Experiment day">
+<div aria-live="polite"><strong class="mint" id="date16"></strong><div id="res16"></div><p id="move16"></p>
+<div id="ledger16"></div><div id="host16"></div><small id="loss16"></small></div>
+<p id="end16"></p><details><summary>Travel and admission decisions</summary><ol id="log16" style="max-height:230px;overflow:auto"></ol></details>
+<details><summary>Scenario rules</summary><p>Four people start at home. Two shortage days trigger a request. One stays behind. A free bed, full current service and 6 L plus 2 kWh in reserve allow admission. Three supplied days and the same reserves at home allow a return. Each journey takes one night with separate provisions. Damage falls ten points daily after day 14. These are fictional rules.</p></details>
+<div class="line"><button id="download16">Export 60 days</button></div><small>Export preserves bed count. Corrective notes below apply to the five-day shock and route only.</small>
+</section>

@@ -1,0 +1,5 @@
+# R014 offline author MCP experiment
+
+Separate module for the [official Go SDK v1.0.0](https://github.com/modelcontextprotocol/go-sdk/tree/v1.0.0), MIT (see LICENSE.sdk). SDK go.mod declares Go 1.23.0. Test with Go 1.23.12, keeping the root build untouched. From this directory use GOTOOLCHAIN=local and GOWORK=off, go mod download, go mod verify, go build -mod=readonly -o ../out/worldbuilding-mcp . then ../out/worldbuilding-mcp -smoke. Retain the completed go.sum generated using the Go checksum service before distribution.
+
+Run worldbuilding-mcp without options over stdio beside the exact public atlas.json and generated sites.json. Author view includes spoilers. Fixture custody is local. Atlas bytes and site coverage are checked; the caller must separately verify provenance of the generated sites. No user paths, writes, network transport, server identity guarantees or approval. The smoke client uses the same SDK in a distinct process, so independent client interoperability remains open. Oversized unknown IDs are refused, not a general protocol message limit.

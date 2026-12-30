@@ -5,18 +5,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const p=await browser.newPage({offline:true,viewport:{width,height:900}}),errors=[];
   p.setDefaultTimeout(5000);
   p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(!r.url().startsWith('file:'))errors.push(r.url())});
-  await p.goto(pathToFileURL('out/WorldBuilding-R013.html').href);
+  await p.goto(pathToFileURL('out/WorldBuilding-R014.html').href);
   assert.deepEqual(errors,[]);
   const ids=await p.locator('#a13site option').evaluateAll(a=>a.map(x=>x.value));
   assert.equal(ids.length,34);
   const first=await p.inputValue('#a13site');
   await p.screenshot({path:'out/width-'+width+'.png',fullPage:true});
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.selectOption('#a13site','Niv-3');
+  await p.locator('#damage').fill('100');await p.selectOption('#route','0');
+  assert.match(await p.textContent('#loss'),/36 L water/);
+  await p.selectOption('#route','1');assert.match(await p.textContent('#loss'),/60 L water/);
+  await p.locator('#days button').last().click();assert.match(await p.textContent('#policy'),/Emergency council/);
+  await p.selectOption('#a13site',first);
   await p.locator('#damage').fill('80');
   await p.locator('#days button').last().click();assert.match(await p.textContent('#delta'),/20 damage/);
   await p.fill('#reason','ก fictional <em>note</em>');await p.click('#save');await p.click('#save');
   assert.equal(await p.locator('#notes li').count(),1);
+  await p.click('#keep');assert.match(await p.textContent('#msg'),/Saved on/);
   const pending=p.waitForEvent('download');await p.click('#export');const file=await (await pending).path();
+  fs.copyFileSync(file,'out/synthetic-export.json');
   const data=JSON.parse(fs.readFileSync(file));assert.equal(data.notes[0].id,first);
   for(const id of ids){
    await p.selectOption('#a13site',id);
@@ -24,6 +32,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    assert(await p.evaluate(id=>document.querySelector('#trace').textContent.includes(atlas.records.find(r=>r.id===id).source_event),id))
   }
   await p.locator('#a13time').fill('-100000');assert(await p.isHidden('#active'));
+  await p.reload();await p.click('#restoreNotes');await p.locator('#notes button').click();
+  assert.equal(await p.inputValue('#damage'),'80');
   await p.reload();await p.setInputFiles('#upload',file);
   await p.waitForSelector('#notes li');assert.equal(await p.locator('#notes em').count(),0);
   data.notes[0].founding='wrong';

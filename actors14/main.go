@@ -11,6 +11,8 @@ import (
  "os/exec"
  "path/filepath"
  "time"
+ "strconv"
+ "strings"
 
  "github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -26,6 +28,17 @@ type Catalog struct {
 }
 type Query struct {
  ID string `json:"id" jsonschema:"Exact register id from list_settlements"`
+}
+type ColonyQuery struct {
+ ID string `json:"id" jsonschema:"Exact settlement register"`
+ Route int `json:"route" jsonschema:"0 ridge crossing or 1 valley bypass"`
+ Damage int `json:"damage" jsonschema:"Initial fictional damage 0 through 100"`
+}
+type ColonyResult struct {
+ Scope ColonyQuery `json:"scope"`
+ Model string `json:"model"`
+ Grade string `json:"grade"`
+ Days []map[string]int `json:"days"`
 }
 type Answer struct {
  Register Register `json:"register"`
@@ -62,7 +75,7 @@ func main() {
  }
  if len(os.Args)==2 && os.Args[1]=="-smoke" {smoke(exe,cat,rows);return}
  require(len(os.Args)==1,"arguments")
- srv:=mcp.NewServer(&mcp.Implementation{Name:"worldbuilding-offline",Version:"0.14.0"},nil)
+ srv:=mcp.NewServer(&mcp.Implementation{Name:"worldbuilding-offline",Version:"0.15.0"},nil)
  mcp.AddTool(srv,&mcp.Tool{Name:"list_settlements",Description:"List synthetic settlement registers, site names and founding event IDs for the author. Contains spoilers."},
   func(context.Context,*mcp.CallToolRequest,struct{})(*mcp.CallToolResult,Catalog,error){return nil,cat,nil})
  mcp.AddTool(srv,&mcp.Tool{Name:"inspect_site",Description:"Read one fictional site's model as JSON by exact register id. No approval or physical prediction."},
@@ -70,6 +83,18 @@ func main() {
    a,ok:=rows[q.ID]
    if !ok{return nil,Answer{},fmt.Errorf("unknown register")}
    return nil,a,nil
+  })
+ var projections map[string][]map[string][]map[string]int
+ check(json.Unmarshal(read(root,"population.json"),&projections))
+ model:=strings.TrimSpace(string(read(root,"model.txt")))
+ require(len(model)==64 && len(projections)==34,"model")
+ mcp.AddTool(srv,&mcp.Tool{Name:"inspect_colony",Description:"Five synthetic days of population, migration, production and stocks at one settlement. Route 0 ridge, 1 valley. Damage 0 to 100. No changes."},
+  func(_ context.Context,_ *mcp.CallToolRequest,q ColonyQuery)(*mcp.CallToolResult,ColonyResult,error){
+   v:=projections[q.ID]
+   if len(v)!=2 || q.Route<0 || q.Route>1 || q.Damage<0 || q.Damage>100{return nil,ColonyResult{},fmt.Errorf("unknown register, route or damage")}
+   days:=v[q.Route][strconv.Itoa(q.Damage)]
+   if len(days)!=5{return nil,ColonyResult{},fmt.Errorf("incomplete projection")}
+   return nil,ColonyResult{q,model,"SYNTHETIC",days},nil
   })
  check(srv.Run(context.Background(),&mcp.StdioTransport{}))
 }
@@ -81,7 +106,7 @@ func smoke(exe string,cat Catalog,rows map[string]Answer){
  version:=session.InitializeResult().ProtocolVersion
  require(version!="","negotiation")
  tools,err:=session.ListTools(ctx,nil);check(err)
- require(len(tools.Tools)==2,"tool count")
+ require(len(tools.Tools)==3,"tool count")
  for _,t:=range tools.Tools{require(t.InputSchema!=nil && t.OutputSchema!=nil && t.Description!="","schema")}
  call:=func(name string,args any,v any){
   r,e:=session.CallTool(ctx,&mcp.CallToolParams{Name:name,Arguments:args})
@@ -104,5 +129,5 @@ func smoke(exe string,cat Catalog,rows map[string]Answer){
  call("unsupported",struct{}{},nil)
  check(session.Close())
  require(cmd.ProcessState!=nil && cmd.ProcessState.Success(),"clean EOF")
- fmt.Println("PASS MCP stdio",version,"2 tools, 34 exact site projections, 5 refusals, clean EOF")
+ fmt.Println("PASS MCP stdio",version,"3 tools, 34 exact site projections, 5 refusals, clean EOF")
 }

@@ -12,7 +12,7 @@ window.selectSettlement=(r,t)=>window.initialSite=[r,t];
 <div class="wrap layout"><div>@@ATLAS@@</div>
 <section id="colony"><small>COLONY SCENARIO</small><h2 id="site"></h2>
 <div id="active">
-<p id="origin"></p><small>Five fictional days. Founding flux and panel damage affect a separate utility budget. The original population and stocks stay scripted.</small>
+<p id="origin"></p><small>Five fictional days. Power and water shortages can send residents to refuge and halt workshop production. The scripted reference remains separate.</small>
 <hr><label for="damage">Initial damage <output id="value"></output></label>
 <input id="damage" type="range" min="0" max="100" value="60">
 <div class="line"><button id="reset">Reset to 60</button><small>Change the shock to compare outcomes.</small></div>
@@ -23,7 +23,7 @@ window.selectSettlement=(r,t)=>window.initialSite=[r,t];
 <select id="route"></select><p id="balance"></p><small id="loss"></small>
 <h3 id="policy"></h3><div id="story"></div>
 <details><summary>How the council changed</summary><ol id="policyLog"></ol><small>Story rule only. A shortfall starts a watch. Two in a row activate emergency rule. Two days of full supply restore the charter. No impact on the original Atlas ledger.</small></details>
-</div><details><summary>Original colony stocks and residents</summary><div id="people"></div><p id="stock"></p></details>
+</div><details><summary>Scripted reference only · original stocks and residents</summary><div id="people"></div><p id="stock"></p></details>
 <h3 id="eventTitle"></h3><div id="events"></div>
 <details><summary>Compare original and steady histories</summary><div id="comparison"></div></details>
 <details><summary>Trace this exercise to its sources</summary><div id="trace"></div></details>
@@ -33,7 +33,7 @@ window.selectSettlement=(r,t)=>window.initialSite=[r,t];
 <div class="line"><select id="choice" aria-label="Review decision"><option>Propose</option><option>Reject</option><option>Question</option></select><button id="save">Record feedback</button></div>
 </div>
 <details id="book"><summary id="total">Session notes</summary><ol id="notes"></ol></details>
-<p>Save notes on this browser or export a portable copy. Restore merges notes for review. Only damage proposals can enter the synthetic CLI journal. Route selection stays in this tab.</p>
+<p>Save notes on this browser or export a portable copy. Restore merges notes for review. Only damage proposals can enter the synthetic CLI journal. Saved notes include the selected route and model revision. Older exports without this context cannot be imported.</p>
 <div class="line"><button id="keep">Save locally</button><button id="restoreNotes">Restore saved</button><button id="forget">Forget saved</button></div><p>Local storage depends on browser and file location.</p>
 <div class="line"><button id="export">Export JSON</button><button id="import">Import JSON</button><input id="upload" type="file" accept=".json" hidden></div>
 <div role="status" id="msg"></div>
@@ -54,39 +54,42 @@ function draw(){
  put('delta','Day '+d.day+' · '+s.damage+' damage, compared with '+b.damage+' at the original shock of 60.');
  put('people',s.colony+' residents · '+s.refuge+' in refuge · '+s.transit+' travelling · '+s.fragment+' in splinter group');
  put('stock','Closing stocks · '+Object.entries(d.resources.closing).map(([k,v])=>k+' '+v).join(' · '));
- put('eventTitle','Day '+d.day+' history');$('events').replaceChildren(list('Preview',d));$('comparison').replaceChildren(list('Original',base.days[i]),list('Steady',wb.steady.days[i]));
- put('trace','Synthetic register '+current.id+' · founding event '+current.source_event+' · Atlas ledger '+atlas.ledger_sha256+' · colony baseline '+source+' · damage '+n+' · local day '+d.day+'. Local days are independent of Atlas years. Events follow scripted rules.');
+ put('eventTitle','Day '+d.day+' · scripted reference');$('events').replaceChildren(list('Preview',d));$('comparison').replaceChildren(list('Original',base.days[i]),list('Steady',wb.steady.days[i]));
+ put('trace','Synthetic register '+current.id+' · route '+wb.sites[current.id].routes[state().route].name+' · model '+wb.model+' · founding event '+current.source_event+' · Atlas ledger '+atlas.ledger_sha256+' · colony baseline '+source+' · damage '+n+' · local day '+d.day+'. Local days are independent of Atlas years. Events follow scripted rules.');
 }
+if(!/^[a-f0-9]{64}$/.test(wb.model))throw Error('Missing model revision');
 const source='85097aed97618bf5d2277720d614682649448a2e7ed42ddd05b1ba93acb87589';
 window.selectSettlement=(r,t)=>{
  if(current){state().reason=$('reason').value;state().choice=$('choice').value}
  current=r;$('active').hidden=!r;put('site',r?r.site+' · '+r.civ:'Select a settlement in the Atlas');put('msg','');
  if(!r)return;
  if(!states.has(r.id))states.set(r.id,{i:0,n:60,reason:'',choice:'Propose'});
- $('reason').value=state().reason;$('choice').value=state().choice;put('origin','Year '+r.year+' · '+ev.get(r.source_event).text);draw()
+ $('reason').value=state().reason;$('choice').value=state().choice;put('origin','Register '+r.id+' · Year '+r.year+' · '+ev.get(r.source_event).text);draw()
 };
 $('damage').oninput=()=>{state().n=Number($('damage').value);draw()};$('reset').onclick=()=>{state().n=60;draw()};
 function render(){
  put('total','Session notes · '+notes.length);$('notes').replaceChildren();
- for(const x of notes){const r=records.get(x.id);const li=make('li',r.site+' / '+r.civ+' · Day '+x.day+' · shock '+x.damage+' · '+x.choice+' — '+x.reason);const b=make('button','View proposal');b.onclick=()=>{
+ for(const x of notes){const r=records.get(x.id);const li=make('li',r.site+' / '+r.id+' · '+wb.sites[x.id].routes[x.route].name+' · Day '+x.day+' · shock '+x.damage+' · '+x.choice+' — '+x.reason);const b=make('button','View proposal');b.onclick=()=>{
  const time=$('a13time');if(+time.value<r.year){time.value=r.year;time.dispatchEvent(new Event('input'))}
  const menu=$('a13site');menu.value=r.id;menu.dispatchEvent(new Event('change'));
- state().i=x.day-10;state().n=x.damage;draw();$('damage').focus()
+ state().i=x.day-10;state().n=x.damage;state().route=x.route;draw();$('damage').focus()
  };li.append(' ',b);$('notes').append(li)}
 }
 $('save').onclick=()=>{let reason=$('reason').value.trim();if(!reason||notes.length>=100){put('msg','Enter a reason. Maximum 100 notes.');return}
  if($('choice').value==='Propose'&&new TextEncoder().encode(reason).length>1024){put('msg','Shorten the proposal to 1,024 UTF-8 bytes for the journal.');return}
- let x={id:current.id,founding:current.source_event,day:base.days[state().i].day,damage:state().n,choice:$('choice').value,reason};
+ let x={id:current.id,founding:current.source_event,day:base.days[state().i].day,damage:state().n,route:state().route,choice:$('choice').value,reason};
  if(notes.some(y=>JSON.stringify(y)===JSON.stringify(x))){put('msg','Already recorded.');return}
  notes.push(x);render();$('book').open=true;put('msg','Recorded in this tab. Export to keep a copy.')};
-$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:'wb13',ledger:atlas.ledger_sha256,source,notes},null,2)],{type:'application/json'}));a.download='worldbuilding-feedback.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(envelope(),null,2)],{type:'application/json'}));a.download='worldbuilding-feedback.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('import').onclick=()=>$('upload').click();
 function mergeNotes(v){
- if(v.schema!=='wb13'||v.source!==source||v.ledger!==atlas.ledger_sha256||!Array.isArray(v.notes)||v.notes.length>100)throw Error();
+ if(v.schema!=='wb15'||v.model!==wb.model||Object.keys(v).length!==5||v.source!==source||v.ledger!==atlas.ledger_sha256||!Array.isArray(v.notes)||v.notes.length>100)throw Error();
  const merged=notes.slice();
- for(let {id,founding,day,damage,choice,reason} of v.notes){
- if(!records.has(id)||records.get(id).source_event!==founding||!base.days.some(d=>d.day===day)||!Number.isInteger(damage)||damage<0||damage>100||!['Propose','Reject','Question'].includes(choice)||typeof reason!=='string'||!reason.trim()||reason.length>800)throw Error();
- let entry={id,founding,day,damage,choice,reason};if(!merged.some(x=>JSON.stringify(x)===JSON.stringify(entry)))merged.push(entry)}
+ for(const row of v.notes){
+ const {id,founding,day,damage,route,choice,reason}=row;
+ if(Object.keys(row).length!==7||![0,1].includes(route))throw Error();
+ if(!records.has(id)||records.get(id).source_event!==founding||!base.days.some(d=>d.day===day)||!Number.isInteger(damage)||damage<0||damage>100||!['Propose','Reject','Question'].includes(choice)||typeof reason!=='string'||!reason.trim()||reason.length>800||(choice==="Propose"&&new TextEncoder().encode(reason).length>1024))throw Error();
+ let entry={id,founding,day,damage,route,choice,reason};if(!merged.some(x=>JSON.stringify(x)===JSON.stringify(entry)))merged.push(entry)}
  if(merged.length>100)throw Error();notes=merged;render();$('book').open=true;}
 @@PERSIST@@
 $('upload').onchange=async()=>{try{let file=$('upload').files[0];if(file.size>524288)throw Error();let v=JSON.parse(await file.text());

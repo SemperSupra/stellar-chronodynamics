@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+ "encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -26,13 +27,15 @@ type note struct {
 	ID string `json:"id"`
 	Founding string `json:"founding"`
 	Day int `json:"day"`
-	Damage *int64 `json:"damage"`
+	Route *int `json:"route"`
+ Damage *int64 `json:"damage"`
 	Choice string `json:"choice"`
 	Reason string `json:"reason"`
 }
 
 type packet struct {
-	Schema string `json:"schema"`
+	Model string `json:"model"`
+ Schema string `json:"schema"`
 	Ledger string `json:"ledger"`
 	Source string `json:"source"`
 	Notes []note `json:"notes"`
@@ -62,8 +65,8 @@ func shape(d *json.Decoder, depth int) error {
 	switch t {
 	case json.Delim('{'):
 		if depth != 0 && depth != 2 {return bad}
-		allowed := " schema ledger source notes "
-		if depth == 2 {allowed=" id founding day damage choice reason "}
+		allowed := " schema model ledger source notes "
+		if depth == 2 {allowed=" id founding day damage route choice reason "}
 		seen:=map[string]bool{}
 		for d.More() {
 			k,err:=d.Token()
@@ -84,17 +87,17 @@ func shape(d *json.Decoder, depth int) error {
 	return err
 }
 
-func load(path string, ledger string, refs map[string]string, i int) (note,error) {
+func load(path string, model string, ledger string, refs map[string]string, i int) (note,error) {
 	f,err:=os.Open(path)
 	if err!=nil{return note{},err}
 	defer f.Close()
 	raw,err:=io.ReadAll(io.LimitReader(f,524289))
 	var p packet
 	if err!=nil || len(raw)>524288 || !utf8.Valid(raw) || shape(json.NewDecoder(bytes.NewReader(raw)),0)!=nil ||
-		json.Unmarshal(raw,&p)!=nil || p.Schema!="wb13" || p.Source!=source || p.Ledger!=ledger ||
+		json.Unmarshal(raw,&p)!=nil || p.Schema!="wb15" || p.Model!=model || p.Source!=source || p.Ledger!=ledger ||
 		i<0 || i>=len(p.Notes) || len(p.Notes)>100 {return note{},errors.New("invalid export, stale reference or index")}
 	for _,n:=range p.Notes {
-		if n.Founding=="" || refs[n.ID]!=n.Founding || n.Day<10 || n.Day>14 || n.Damage==nil ||
+		if n.Founding=="" || refs[n.ID]!=n.Founding || n.Day<10 || n.Day>14 || n.Damage==nil || n.Route==nil || *n.Route<0 || *n.Route>1 ||
 			*n.Damage<0 || *n.Damage>100 || (n.Choice!="Propose" && n.Choice!="Question" && n.Choice!="Reject") ||
 			strings.TrimSpace(n.Reason)=="" || len(utf16.Encode([]rune(n.Reason)))>800 {
 			return note{},errors.New("invalid note")
@@ -114,7 +117,11 @@ func run() error {
 	if flag.NArg()!=0 || *root=="" || *reg=="" {return errors.New("specify -dir and -register")}
 	exe,err:=os.Executable()
 	if err!=nil{return err}
-	var a atlas
+	rawModel, err:=os.ReadFile(filepath.Join(filepath.Dir(exe),"model.txt"))
+ if err!=nil{return errors.New("missing model revision")}
+ model:=strings.TrimSuffix(string(rawModel),"\n")
+ if _,e:=hex.DecodeString(model);e!=nil || len(model)!=64 || strings.ToLower(model)!=model{return errors.New("invalid model revision")}
+ var a atlas
 	var s integrated.Scenario
 	if err=pinned(filepath.Dir(exe),"atlas.json","4a5fad45a2899732a4eefc3a3272eaab26b000c4654db19e58f5841aaf3dfd68",&a);err!=nil{return err}
 	if err=pinned(filepath.Dir(exe),"integrated-timely.json","0d5b9ebe818b3ba78f2cb142647ed1d511319f95cbcda3e78df39f137714d814",&s);err!=nil{return err}
@@ -135,12 +142,12 @@ func run() error {
 	head,active:="",source
 	prefix:=*reg+"/"
 	for _,r:=range rows {
-		if !strings.HasPrefix(r.Request.ID,prefix){return errors.New("foreign register")}
+		if !strings.HasPrefix(r.Request.ID,prefix)||!strings.HasSuffix(r.Request.Reason," model="+model){return errors.New("foreign register or stale model")}
 		head,active=r.Head,r.ActiveSHA256
 	}
 	out:=json.NewEncoder(os.Stdout)
 	if *action=="SHOW" && *confirm=="" {return out.Encode(rows)}
-	n,err:=load(*path,a.Ledger,refs,*index)
+	n,err:=load(*path,model,a.Ledger,refs,*index)
 	if err!=nil{return err}
 	if n.ID!=*reg || n.Choice!="Propose" || *n.Damage==60 {return errors.New("select a changed Propose note from this register")}
 	if len(n.Reason)>1024{return errors.New("journal limit: 1024 UTF-8 bytes for selected reason")}
@@ -151,16 +158,16 @@ func run() error {
 	if err!=nil{return err}
 	// The receipt binds the originating day and founding reference even when
 	// multiple registers share the same underlying simulation.
-	context:=fmt.Sprintf("%s day=%d founding=%s",n.ID,n.Day,n.Founding)
+	context:=fmt.Sprintf("%s day=%d founding=%s route=%d model=%s",n.ID,n.Day,n.Founding,*n.Route,model)
 	if op=="RESTORE" && (len(rows)==0 || active!=p.CandidateSHA256 || rows[len(rows)-1].Request.Reason!=context || rows[len(rows)-1].Request.Proposal!=proposal) {
 		return errors.New("restore requires the active proposal")
 	}
-	b,err:=json.Marshal([]any{"wb13",a.Ledger,n,head,op,p.CandidateSHA256,source})
+	b,err:=json.Marshal([]any{"wb15",model,a.Ledger,n,head,op,p.CandidateSHA256,source})
 	if err!=nil{return err}
 	token:=digest(b)
 	if *confirm=="" {
 		if *action=="APPROVE"{return errors.New("preview first and confirm token")}
-		return out.Encode(map[string]any{"operation":op,"register":*reg,"note":n,"token":token,"head":head,"active_sha256":active,"candidate_sha256":p.CandidateSHA256,"base_sha256":source,"affected_days":p.AffectedDays,"mode":journal.Mode})
+		return out.Encode(map[string]any{"operation":op,"model":model,"register":*reg,"note":n,"token":token,"head":head,"active_sha256":active,"candidate_sha256":p.CandidateSHA256,"base_sha256":source,"affected_days":p.AffectedDays,"mode":journal.Mode})
 	}
 	if *confirm!=token {return errors.New("stale or mismatched confirmation")}
 	if fresh {if err:=os.Mkdir(dir,0700);err!=nil{return err}}

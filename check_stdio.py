@@ -18,7 +18,7 @@ try:
  print('negotiated',a['protocolVersion'])
  send(None,'notifications/initialized')
  b=send(2,'tools/list')
- assert {x['name'] for x in b['tools']}=={'list_settlements','inspect_site'}
+ assert {x['name'] for x in b['tools']}=={'list_settlements','inspect_site','inspect_colony'}
  cat=send(3,'tools/call',name='list_settlements',arguments={})['structuredContent']
  sites=json.load(open(d/'sites.json'))
  assert len(cat['records'])==len(sites)==34
@@ -26,6 +26,20 @@ try:
   s=send(n,'tools/call',name='inspect_site',arguments={'id':r['id']})['structuredContent']
   assert json.loads(s['site_json'])==sites[r['id']]
  assert send(38,'tools/call',name='inspect_site',arguments={'id':'missing'})['isError']
+ population=json.load(open(d/'population.json'))
+ model=(d/'model.txt').read_text().strip()
+ i=40
+ for k in population:
+  for route in [0,1]:
+   for damage in [0,60,100]:
+    args=dict(id=k,route=route,damage=damage)
+    ans=send(i,'tools/call',name='inspect_colony',arguments=args)['structuredContent']
+    assert ans['scope']==args and ans['days']==population[k][route][str(damage)] and ans['model']==model
+    i+=1
+ for args in [dict(id=k,route=2,damage=0),dict(id=k,route=0,damage=101)]:
+  assert send(i,'tools/call',name='inspect_colony',arguments=args)['isError']
+  i+=1
+ print('PASS 204 scoped colony projections and 2 refusals')
  print('PASS 34 sites exact and unknown rejected')
 finally:
  proc.stdin.close()

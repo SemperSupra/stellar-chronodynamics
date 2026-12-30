@@ -6,10 +6,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const ctx=await chromium.launchPersistentContext(dir,{offline:true,headless:true});
   try {
    const page=await ctx.newPage();page.setDefaultTimeout(5000);
-   await page.goto(pathToFileURL('out/WorldBuilding-R014.html').href);
+   await page.goto(pathToFileURL('out/WorldBuilding-R015.html').href);
    if(step==='save'){
     await page.selectOption('#a13site','Orra-1');
-    await page.locator('#damage').fill('40');await page.locator('#days button').last().click();
+    await page.selectOption('#route','1');await page.locator('#damage').fill('40');await page.locator('#days button').last().click();
     await page.fill('#reason','Synthetic restart probe');await page.click('#save');await page.click('#keep');
     assert.match(await page.textContent('#msg'),/Saved on/);
    }else{
@@ -18,7 +18,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
      await page.locator('#notes button').click();
      assert.equal(await page.inputValue('#a13site'),'Orra-1');
      assert.equal(await page.inputValue('#damage'),'40');
-     assert.match(await page.textContent('#delta'),/Day 14/);
+     assert.equal(await page.inputValue('#route'),'1');assert.match(await page.textContent('#delta'),/Day 14/);
      page.once('dialog',d=>d.accept());await page.click('#forget');
      assert.match(await page.textContent('#msg'),/removed/);
     }else assert.equal(await page.locator('#notes li').count(),0);

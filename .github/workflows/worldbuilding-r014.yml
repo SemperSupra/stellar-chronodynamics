@@ -54,12 +54,14 @@ jobs:
         run: |
           cd actors14
           export GOTOOLCHAIN=local GOWORK=off
-          go mod download
+          go mod download github.com/modelcontextprotocol/go-sdk@v1.0.0
+          go mod download all
           go mod verify
           cp go.sum ../out/actors14.sum
           go build -mod=readonly -o ../out/worldbuilding-mcp .
           cd ../out
           timeout 30 ./worldbuilding-mcp -smoke
+          timeout 30 python3 ../check_stdio.py .
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

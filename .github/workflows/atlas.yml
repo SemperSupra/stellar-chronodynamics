@@ -1,7 +1,7 @@
-name: Atlas waves
+name: Atlas four
 on:
   push:
-    branches: [rdte/atlas-waves]
+    branches: [rdte/atlas-four]
 permissions:
   contents: read
 jobs:
@@ -26,3 +26,4 @@ jobs:
           name: Atlas
           path: evidence
           retention-days: 7
+

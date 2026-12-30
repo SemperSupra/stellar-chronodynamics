@@ -15,8 +15,9 @@ import urllib.request
 C = 299792.458  # km/s
 PC_LY = 3.261563777167433
 MAS_RAD = math.pi / 648000000
-FIELDS = ("hostname", "pl_name", "ra", "dec", "sy_dist", "sy_pmra", "sy_pmdec",
+BASE = ("hostname", "pl_name", "ra", "dec", "sy_dist", "sy_pmra", "sy_pmdec",
           "st_radv", "st_lum", "st_age", "pl_orbsmax")
+FIELDS = BASE + ("st_mass","st_masslim","pl_orbper","pl_orbperlim","pl_orbeccen","pl_orbeccenlim")
 QUERY = "select " + ",".join(FIELDS) + """ from pscomppars
 where sy_dist < 40 and sy_dist > 0 and st_age > 0 and st_agelim=0
 and st_lum is not null and st_radv is not null and sy_pmra is not null
@@ -43,9 +44,9 @@ def parse(raw):
         raise ValueError("Unexpected NASA PSCompPars schema")
     groups = {}
     for r in rows:
-        if not all((r.get(k) or "").strip() for k in FIELDS):
+        if not all((r.get(k) or "").strip() for k in BASE):
             continue
-        nums = [float(r[k]) for k in FIELDS[2:]]
+        nums = [float(r[k]) for k in BASE[2:]]
         ra,dec,pc,pmra,pmdec,rv,loglum,age,orbit = nums
         if not (all(map(math.isfinite, nums)) and 0 <= ra < 360 and
                 -90 <= dec <= 90 and 0 < pc < 40 and 0 < age <= 13.8
@@ -54,8 +55,14 @@ def parse(raw):
         x,y,z,vx,vy,vz = vector(ra,dec,pc,pmra,pmdec,rv)
         if math.hypot(vx,vy,vz) >= 1:
             raise ValueError("Unphysical stellar speed")
+        def measured(name):
+            if not r[name] or r[name+"lim"]!="0":
+                return None
+            value=float(r[name])
+            return value if math.isfinite(value) else None
         groups.setdefault(r["hostname"], []).append(dict(
-            id=r["hostname"], planet=r["pl_name"], orbit=orbit,
+            id=r["hostname"], planet=r["pl_name"], orbit=orbit,mass=measured("st_mass"),period_days=measured("pl_orbper"),
+            eccentricity=measured("pl_orbeccen"),
             x=x, y=y, z=z, vx=vx, vy=vy, vz=vz, lum=10**loglum, age=age))
     # Do not silently choose conflicting host records. Use the planet closest
     # to unit irradiance in log space as a deterministic scenario anchor only.
@@ -103,3 +110,4 @@ def selftest():
 
 if __name__ == "__main__":
     selftest()
+

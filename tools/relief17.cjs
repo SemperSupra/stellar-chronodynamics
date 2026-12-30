@@ -1,10 +1,9 @@
 'use strict';
-const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const root=fs.existsSync(path.join(__dirname,'../sites.json'))?path.join(__dirname,'..'):path.resolve('out');
-const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const vm=require('node:vm');
+const read=require('./pins19.cjs');
 const sites=JSON.parse(read('sites.json')),cases=JSON.parse(read('cases.json')),model=read('model.txt').trim();
 const ctx={};
-for(const name of ['resources16','migration16','relief17'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../workbench',name+'.js'),'utf8'),ctx);
+for(const name of ['resources16','migration16','relief17'])vm.runInNewContext(read('workbench/'+name+'.js'),ctx);
 try{
  const [id,peer,...nums]=process.argv.slice(2);
  if(nums.length!==5||nums.some(n=>!/^(0|[1-9][0-9]{0,2})$/.test(n)))throw Error();

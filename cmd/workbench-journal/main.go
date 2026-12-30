@@ -109,7 +109,7 @@ func load(path string, model string, ledger string, refs map[string]string, i in
 func run() error {
 	root:=flag.String("dir","","existing private test root for synthetic register journals")
 	reg:=flag.String("register","","Atlas register ID")
-	path:=flag.String("input","","wb13 export JSON")
+	path:=flag.String("input","","wb15 export JSON (five-day reference)")
 	index:=flag.Int("index",0,"zero-based note index")
 	action:=flag.String("action","PREVIEW","PREVIEW, APPROVE, RESTORE or SHOW")
 	confirm:=flag.String("confirm","","explicit synthetic confirmation token from matching preview")
@@ -120,6 +120,7 @@ func run() error {
 	rawModel, err:=os.ReadFile(filepath.Join(filepath.Dir(exe),"model.txt"))
  if err!=nil{return errors.New("missing model revision")}
  model:=strings.TrimSuffix(string(rawModel),"\n")
+ if model!="3b0b85c6c0195ae517e161948f9dd28172d628cf973aca007b0da19bb14e2e37"{return errors.New("unexpected model revision")}
  if _,e:=hex.DecodeString(model);e!=nil || len(model)!=64 || strings.ToLower(model)!=model{return errors.New("invalid model revision")}
  var a atlas
 	var s integrated.Scenario

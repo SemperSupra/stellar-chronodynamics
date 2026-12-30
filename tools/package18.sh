@@ -47,7 +47,7 @@ for module, version, checksum in sorted(linked):
     names = []
     for source in sorted(Path(meta["Dir"]).iterdir()):
         upper = source.name.upper()
-        if source.is_file() and upper.startswith(("LICENSE", "LICENCE", "COPYING", "NOTICE", "PATENTS", "COPYRIGHT")):
+        if source.is_file() and not upper.endswith(".GO") and upper.startswith(("LICENSE", "LICENCE", "COPYING", "NOTICE", "PATENTS", "COPYRIGHT")):
             shutil.copyfile(source, target / source.name)
             names.append(source.name)
     require(any(n.upper().startswith(("LICENSE", "LICENCE", "COPYING")) for n in names),
@@ -64,11 +64,12 @@ for name in ("LICENSE", "PATENTS"):
 print(f"PASS retained licenses for {len(index)} pinned linked modules and Go runtime")
 PY
 
-cp R018.md check_stdio.py "$d/"
-cp tools/install15.py tools/*1[678].cjs "$d/tools/"
+cp R018.md R019.md check_stdio.py "$d/"
+cp tools/install15.py tools/*1[678].cjs tools/pins19.cjs tools/parity19.py tools/lore19.py tools/test_lore19.py tools/reader19.py "$d/tools/"
 cp workbench/{resources16,migration16,season16,relief17,relief18,welfare18}.js "$d/workbench/"
 cp "$out"/{WorldBuilding-R018.html,atlas.json,sites.json,cases.json,integrated-timely.json,workbench-journal,worldbuilding-mcp,actors14.sum,population.json,model.txt} "$d/"
+cp "$out"/{WorldBuilding-R019-Lore.html,lore19.json} "$d/"
 chmod +x "$d"/{worldbuilding-mcp,workbench-journal}
 (cd "$d" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-tar --sort=name --mtime=@0 --owner=0 --group=0 -czf "$out/WorldBuilding-R018-linux-amd64.tar.gz" -C "$d" .
-sha256sum "$out/WorldBuilding-R018-linux-amd64.tar.gz"
+tar --sort=name --mtime=@0 --owner=0 --group=0 -czf "$out/WorldBuilding-R019-linux-amd64.tar.gz" -C "$d" .
+sha256sum "$out/WorldBuilding-R019-linux-amd64.tar.gz"

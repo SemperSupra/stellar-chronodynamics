@@ -19,3 +19,11 @@ Check out SemperSupra/oxce-world-systems at fcf7a0cf6b7bc263fbee812d672b87e3fc5c
 - Law: one municipal charter per site founding. Discoveries trigger synthetic petition, judgment, amendment and sunset. Local rulings do not automatically bind other settlements. Replay law.as_of for surviving clauses. The separate law journal retains provenance but later decrees have not been transmitted as discoverable inscriptions.
 
 Research desk follows year and site filters. It is an author tool even while viewing visitor excerpts.
+
+## Convergence edition
+
+Run the replay and tests above with pinned R31. Replay now reads expanded32.json from the STARS64 snapshot in public run 52810944466. near.csv comes unchanged from World Systems R34 at the same pin. The present-only census adds static systems, not trajectories. The solar control in population.py cannot stand in for individual host histories.
+
+Five batches cover coupled expansion and finite cargo, petitions and emergency law, signal and tablet delivery, rival readings and population coverage. Research desk distinguishes authored, isolated and coupled scenarios. The aid comparison keeps expansion enabled in both arms. Distress travels at c and shipments at 0.02c. Centralized target occupancy, thousand-year accounting, reproducible routing and hypothetical resource units are simplifying assumptions. No reuse of R018 daily units. Political responses are synthetic templates. A delivered packet is not automatically adopted. Rival translations use only visible glosses. Neither is evidence of the missing words.
+
+CPE disposition: local experiments only. Compare aid on/off with shipment conservation, observer time and missing text controls. No general causal welfare, population, or phase qualification claim.

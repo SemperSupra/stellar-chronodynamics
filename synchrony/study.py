@@ -68,7 +68,7 @@ def origins(age_key,drift,lag,life,shared):
             stop=min(closed,radio+life)
             if radio>=stop: continue
             yield dict(host=r["hostname"],body=r["pl_name"],kind=k,xyz=position(r),
-                       open=opened,bio=bio,radio=radio,flight=flight,stop=stop,
+                       open=opened,close=closed,bio=bio,radio=radio,flight=flight,stop=stop,
                        speed=.02 if shared else speed,flux=flux,age=age)
 
 def encounter(a,b,retention):
@@ -121,3 +121,49 @@ assert len(report)==108
 for mode in ("reply","relic"):
     print("CELLS",mode,sum(any(k.startswith(mode) for k in r["counts"]) for r in report))
 (out/"synchrony.json").write_text(json.dumps(report,sort_keys=True))
+
+# Break ties in the assumed development clock, holding the catalog fixed.
+# Require strict succession for archaeology. Count unordered radio pairs.
+def timing(seed,life):
+    sites=[]
+    for c in origins("",.3,2500000000,life,False):
+        delta=0 if seed==0 else int(hashlib.sha256(
+            f"{seed}/{c['body']}/{c['kind']}".encode()).hexdigest()[:12],16)%100000001
+        c["flight"]+=delta
+        c["radio"]+=delta
+        c["stop"]=min(c["close"], c["radio"]+life)
+        if c["radio"]<c["stop"]: sites.append(c)
+    pairs=set()
+    ties=set()
+    relics=short=0
+    witnesses={}
+    for i,j in itertools.permutations(range(len(sites)),2):
+        a,b=sites[i],sites[j]
+        if a["host"]==b["host"]: continue
+        for mode,epoch in encounter(a,b,1000000000):
+            if mode=="reply":
+                pair=tuple(sorted((i,j)))
+                pairs.add(pair)
+                if a["radio"]==b["radio"]: ties.add(pair)
+            elif b["stop"]<=a["radio"]:
+                relics+=1
+                short+=epoch-b["stop"]<1000000
+            else: continue
+            if a["kind"]!=b["kind"] and mode not in witnesses:
+                witnesses[mode]=[a,b,epoch]
+    return [len(sites),len(pairs),len(ties),relics,short,witnesses]
+
+controls={}
+for life in (10000,1000000,100000000):
+    data=[timing(seed,life) for seed in range(33)]
+    controls[life]=data
+    print("TIMING",life,"fixed",data[0][:5],"32 ranges",
+          [(min(v),sum(v),max(v),sum(x>0 for x in v)) for v in zip(*(x[:5] for x in data[1:]))])
+    for mode in ("reply","relic"):
+        for seed,row in enumerate(data[1:],1):
+            if mode in row[5]:
+                a,b,epoch=row[5][mode]
+                print("EXAMPLE",life,mode,seed,a["body"],a["kind"],b["body"],b["kind"],
+                      a["radio"],b["radio"],b["stop"],round(epoch),round(math.dist(a["xyz"],b["xyz"]),2))
+                break
+(out/"timing.json").write_text(json.dumps(controls,sort_keys=True))
